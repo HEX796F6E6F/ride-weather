@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Ride Weather</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dialog.css">
 </head>
 <body>
 <div class="wrap">
@@ -45,17 +46,12 @@
       <select id="day"></select>
       <label>from <select id="from"></select></label>
       <label>to <select id="to"></select></label>
+      <button id="help" class="helpbtn" title="What do these numbers mean?"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Guide</button>
     </div>
     <div id="verdict"></div>
     <div class="tiles" id="tiles"></div>
-    <div class="means" id="means"></div>
     <div class="models" id="models"></div>
   </section>
-
-  <details class="card" id="guideCard" open>
-    <summary><span class="t"><span id="ic-book"></span>What the numbers feel like</span><small>rain · accumulation · wind &mdash; your window is highlighted</small></summary>
-    <div id="guide"></div>
-  </details>
 
   <section class="card charts">
     <h2><span class="t"><span id="ic-chart"></span>Forecast</span><small id="views"></small></h2>
@@ -75,11 +71,21 @@
     <div class="note">Ice risk is an estimate from air temperature, ground temperature, recent moisture, snowfall and freezing-rain codes. Road surface temperature isn't forecast, so treat it as a prompt to look closer – bridges, shade and early mornings are worst.</div>
   </section>
 </div>
+<dialog id="guideDlg" aria-labelledby="guideTitle">
+  <div class="dwrap">
+    <div class="dhead"><h2 id="guideTitle" style="display:flex;gap:8px;align-items:center"><span id="ic-book"></span>What the numbers feel like</h2><button class="dclose" aria-label="Close">✕</button></div>
+    <h3 class="sec">For your ride window</h3>
+    <div class="means" id="means"></div>
+    <h3 class="sec">Reference scales <small>your window is highlighted</small></h3>
+    <div id="guide"></div>
+  </div>
+</dialog>
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="webshim.js"></script>
 <script src="shared.js"></script>
 <script src="ui.js"></script>
 <script src="dashboard.js"></script>
+<script src="dialog.js"></script>
 </body>
 </html>

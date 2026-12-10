@@ -1,0 +1,28 @@
+/* Guide popup */
+.helpbtn { margin-left: auto; }
+dialog#guideDlg { width: min(980px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card-solid); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(34, 211, 238, .08); overflow: hidden; }
+dialog#guideDlg[open] { animation: rise .25s both; }
+dialog#guideDlg::backdrop { background: rgba(3, 8, 14, .68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+dialog#guideDlg .dwrap { max-height: 92vh; overflow: auto; padding: 0 18px 22px; -webkit-overflow-scrolling: touch; }
+dialog#guideDlg .dhead { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 10px; margin-bottom: 8px; background: var(--card-solid); border-bottom: 1px solid var(--line); }
+dialog#guideDlg .dhead h2 { margin: 0; font-size: 16px; }
+dialog#guideDlg .dclose { padding: 4px 11px; border-radius: 999px; }
+dialog#guideDlg h3.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 16px 0 8px; }
+dialog#guideDlg h3.sec small { text-transform: none; letter-spacing: 0; font-family: var(--mono); }
+body:has(dialog[open]) { overflow: hidden; }
+@media (max-width: 640px) {
+  dialog#guideDlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; margin: 0; }
+  dialog#guideDlg .dwrap { max-height: 100dvh; height: 100dvh; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+  dialog#guideDlg table.guide { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  dialog#guideDlg .tscroll { border: 0; }
+  dialog#guideDlg table.guide thead { display: none; }
+  dialog#guideDlg table.guide, dialog#guideDlg table.guide tbody, dialog#guideDlg table.guide tr, dialog#guideDlg table.guide td { display: block; width: 100%; }
+  dialog#guideDlg table.guide tr { padding: 9px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; }
+  dialog#guideDlg table.guide td { border: 0; padding: 1px 0; white-space: normal; }
+  dialog#guideDlg table.guide td:first-child { font-size: 11px; }
+  dialog#guideDlg table.guide td:nth-child(2) { font-size: 14px; }
+  dialog#guideDlg table.guide td:nth-child(3) { color: var(--muted); }
+  dialog#guideDlg table.guide td:nth-child(4)::before { content: "On the bike: "; color: var(--accent); font-weight: 600; }
+}
