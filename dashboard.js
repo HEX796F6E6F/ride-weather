@@ -292,7 +292,9 @@
 
   function renderCharts() {
     const { data, an } = { data: S.data, an: S.an };
-    const i0 = Math.max(0, data.iNow - 3), i1 = Math.min(data.rows.length - 1, data.iNow + S.view);
+    const win = S.view === 0, last = data.rows.length - 1;
+    const i0 = win ? Math.max(0, an.a - 2) : Math.max(0, data.iNow - 3);
+    const i1 = win ? Math.min(last, an.b + 2) : Math.min(last, data.iNow + S.view);
     const host = $('charts');
     host.innerHTML = '';
     const on = S.settings.charts, ML = S.settings.modelLines !== false;
@@ -401,7 +403,7 @@
   }
 
   function renderViews() {
-    const opts = [[24, '24 h'], [48, '48 h'], [72, '3 days'], [168, '7 days']];
+    const opts = [[0, 'Ride hours'], [24, '24 h'], [48, '48 h'], [72, '3 days'], [168, '7 days']];
     $('views').innerHTML = opts.map(o => '<button data-v="' + o[0] + '" class="' + (S.view === o[0] ? 'on' : '') + '">' + o[1] + '</button>').join(' ');
     $('views').querySelectorAll('button').forEach(b => b.onclick = () => { S.view = +b.dataset.v; S.settings.view = S.view; save(); renderViews(); renderCharts(); renderTable(); });
   }
@@ -411,8 +413,9 @@
 
   function tableRows() {
     const { data, an } = { data: S.data, an: S.an };
-    const i0 = S.winOnly ? an.a : Math.max(0, data.iNow - 3);
-    const i1 = S.winOnly ? an.b : Math.min(data.rows.length - 1, data.iNow + S.view);
+    const only = S.winOnly || S.view === 0;
+    const i0 = only ? an.a : Math.max(0, data.iNow - 3);
+    const i1 = only ? an.b : Math.min(data.rows.length - 1, data.iNow + S.view);
     return { rows: data.rows.slice(i0, i1 + 1), i0 };
   }
 
@@ -487,7 +490,7 @@
 
   async function init() {
     S.settings = await WR.loadSettings();
-    S.view = S.settings.view || 48;
+    S.view = S.settings.view === 0 ? 0 : (S.settings.view || 48);
     const slots = { 'ic-search': 'search', 'ic-locate': 'locate', 'ic-refresh': 'refresh', 'ic-theme': 'theme', 'ic-clock': 'clock', 'ic-book': 'book', 'ic-chart': 'chart', 'ic-table': 'table', 'ic-dl': 'download' };
     Object.entries(slots).forEach(([id, name]) => { if (!$(id)) return; $(id).outerHTML = ic(name, id === 'ic-search' ? 'sm' : id === 'ic-clock' || id === 'ic-book' || id === 'ic-chart' || id === 'ic-table' ? '' : 'sm'); });
     applyTheme();
