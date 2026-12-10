@@ -1,5 +1,4 @@
 /* Guide popup */
-.helpbtn { margin-left: auto; }
 dialog#guideDlg { width: min(980px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card-solid); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(34, 211, 238, .08); overflow: hidden; }
 dialog#guideDlg[open] { animation: rise .25s both; }
 dialog#guideDlg::backdrop { background: rgba(3, 8, 14, .68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }

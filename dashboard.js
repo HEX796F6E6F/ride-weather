@@ -42,7 +42,6 @@
   function renderHeader() {
     const s = S.settings;
     $('place').textContent = '· ' + s.name;
-    $('windy').href = 'https://www.windy.com/' + s.lat + '/' + s.lon + '?rainAccu,' + s.lat + ',' + s.lon + ',10';
     $('places').innerHTML = s.places.map((p, i) =>
       '<button class="chip' + (Math.abs(p.lat - s.lat) < 1e-4 && Math.abs(p.lon - s.lon) < 1e-4 ? ' on' : '') + '" data-p="' + i + '">' + (p.loc ? '📍 ' : '') + esc(p.name) + '</button>').join('');
     $('places').querySelectorAll('button').forEach(b => b.onclick = () => setPlace(s.places[+b.dataset.p]));
@@ -462,8 +461,8 @@
   async function init() {
     S.settings = await WR.loadSettings();
     S.view = S.settings.view || 48;
-    const slots = { 'ic-search': 'search', 'ic-locate': 'locate', 'ic-refresh': 'refresh', 'ic-theme': 'theme', 'ic-ext': 'external', 'ic-clock': 'clock', 'ic-book': 'book', 'ic-chart': 'chart', 'ic-table': 'table', 'ic-dl': 'download' };
-    Object.entries(slots).forEach(([id, name]) => { $(id).outerHTML = ic(name, id === 'ic-ext' || id === 'ic-search' ? 'sm' : id === 'ic-clock' || id === 'ic-book' || id === 'ic-chart' || id === 'ic-table' ? '' : 'sm'); });
+    const slots = { 'ic-search': 'search', 'ic-locate': 'locate', 'ic-refresh': 'refresh', 'ic-theme': 'theme', 'ic-clock': 'clock', 'ic-book': 'book', 'ic-chart': 'chart', 'ic-table': 'table', 'ic-dl': 'download' };
+    Object.entries(slots).forEach(([id, name]) => { $(id).outerHTML = ic(name, id === 'ic-search' ? 'sm' : id === 'ic-clock' || id === 'ic-book' || id === 'ic-chart' || id === 'ic-table' ? '' : 'sm'); });
     applyTheme();
     $('theme').onclick = () => { const o = ['auto', 'dark', 'light']; S.settings.theme = o[(o.indexOf(S.settings.theme || 'auto') + 1) % 3]; save(); applyTheme(); };
     $('locate').onclick = () => locate(false);
