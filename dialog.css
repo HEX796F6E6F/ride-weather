@@ -25,3 +25,11 @@ body:has(dialog[open]) { overflow: hidden; }
   dialog#guideDlg table.guide td:nth-child(3) { color: var(--muted); }
   dialog#guideDlg table.guide td:nth-child(4)::before { content: "On the bike: "; color: var(--accent); font-weight: 600; }
 }
+
+/* Icon legend in the Guide */
+.lg{margin:10px 0 14px}
+.lg h4{margin:0 0 6px;font-size:13px;opacity:.8}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.lgi{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:10px;font-size:12px;text-align:center}
+.lgi.here{border-color:currentColor;box-shadow:0 0 0 1px currentColor inset}
+.lgv .ic{width:44px;height:44px}

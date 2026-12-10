@@ -1,0 +1,103 @@
+/* Animated icon set (see icons.js). Colours are CSS variables so light and dark themes both work. */
+:root {
+  --ic-bg: var(--card-solid);
+  --ic-rain: #38a3ff; --ic-wind: #f1f5f9; --ic-cold: #7dd3fc; --ic-mild: #4ade80; --ic-hot: #f87171;
+  --ic-sun: #facc15; --ic-cloud: #cbd5e1; --ic-fog: #94a3b8; --ic-night: #a5b4fc;
+  --ic-l0: #94a3b8; --ic-l1: #f1f5f9; --ic-l2: #a5f3fc; --ic-l3: #22d3ee;
+}
+:root[data-theme="light"] {
+  --ic-rain: #2563eb; --ic-wind: #64748b; --ic-cold: #0284c7; --ic-mild: #16a34a; --ic-hot: #dc2626;
+  --ic-sun: #ca8a04; --ic-cloud: #64748b; --ic-fog: #64748b; --ic-night: #6366f1;
+  --ic-l0: #94a3b8; --ic-l1: #64748b; --ic-l2: #06b6d4; --ic-l3: #0e7490;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --ic-rain: #2563eb; --ic-wind: #64748b; --ic-cold: #0284c7; --ic-mild: #16a34a; --ic-hot: #dc2626;
+    --ic-sun: #ca8a04; --ic-cloud: #64748b; --ic-fog: #64748b; --ic-night: #6366f1;
+    --ic-l0: #94a3b8; --ic-l1: #64748b; --ic-l2: #06b6d4; --ic-l3: #0e7490;
+  }
+}
+
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; overflow: visible; }
+.p-rain { color: var(--ic-rain); } .p-wind { color: var(--ic-wind); } .p-cold { color: var(--ic-cold); } .p-mild { color: var(--ic-mild); } .p-hot { color: var(--ic-hot); }
+.p-sun { color: var(--ic-sun); } .p-cloud { color: var(--ic-cloud); } .p-fog { color: var(--ic-fog); } .p-night { color: var(--ic-night); }
+.p-l0 { color: var(--ic-l0); } .p-l1 { color: var(--ic-l1); } .p-l2 { color: var(--ic-l2); } .p-l3 { color: var(--ic-l3); }
+.tico .ic { width: 38px; height: 38px; }
+.wm .ic { width: 96px; height: 96px; stroke-width: 1.2; }
+.wm .ic, .wm .ic * { animation: none !important; }
+.wm .ic { filter: none !important; }
+.wm .ic-m { transform: scaleY(var(--lv)); }
+
+/* shared pieces */
+.ic-faded { opacity: .45; }
+.ic-cut { stroke: var(--ic-bg); stroke-width: 4.5; }
+.ic-slash { stroke: var(--ic-l0); }
+.ic-cutd { stroke-dasharray: 24; animation: ic-draw .9s ease-out both; animation-delay: .3s; }
+.ic-cl { fill: var(--ic-bg); }
+.ic-back { stroke-opacity: .65; vector-effect: non-scaling-stroke; }
+
+/* rain */
+.ic-lt path { stroke-dasharray: 2.2 5; animation: ic-dl var(--d) linear var(--o) infinite; }
+.ic-hv path { stroke-dasharray: 7 4; animation: ic-dh var(--d) linear var(--o) infinite; }
+/* wind (left to right) */
+.ic-air path { stroke-dasharray: 14 6; animation: ic-gust var(--d, 2s) linear infinite; }
+.ic-air.ic-nw { opacity: .4; animation: ic-breathe 4s ease-in-out infinite; }
+.ic-air.ic-nw path { stroke-dasharray: none; animation: none; }
+/* temperature */
+.ic-m { transform-origin: 10px 18px; stroke-width: 1.1; animation: ic-rise 1.4s cubic-bezier(.2, .8, .2, 1) both, ic-wob 3s 1.4s ease-in-out infinite alternate; }
+.ic-ball { fill: currentColor; stroke: none; }
+.ic-shiver { animation: ic-shiver .18s linear infinite alternate; }
+.ic-flk { transform-origin: 18.5px 6px; animation: ic-spin 14s linear infinite; }
+.ic-flkw { animation: ic-tw 2.8s ease-in-out infinite; }
+.ic-leaf { transform-origin: 15.5px 10.5px; animation: ic-sway 3.4s ease-in-out infinite alternate; }
+.ic-beat { transform-origin: 10px 18px; animation: ic-beat 1.2s ease-in-out infinite; }
+.ic-ht { animation: ic-heat 1.8s ease-in-out infinite; }
+/* sky */
+.ic-rays { transform-origin: 12px 12px; animation: ic-spin 24s linear infinite; }
+.ic-core { transform-origin: 12px 12px; animation: ic-beats 3s ease-in-out infinite; }
+.ic-rays2 { transform-origin: 8.5px 8.5px; animation: ic-spin 24s linear infinite; }
+.ic-f1 { animation: ic-dr 6s ease-in-out infinite alternate; }
+.ic-f2 { animation: ic-dr 9s ease-in-out infinite alternate; }
+.ic-b1 { animation: ic-dr 11s ease-in-out infinite alternate-reverse; }
+.ic-mist path { stroke: var(--ic-fog); }
+.ic-m1 { animation: ic-dr 4s ease-in-out infinite alternate; } .ic-m2 { animation: ic-dr 5.5s ease-in-out infinite alternate-reverse; } .ic-m3 { animation: ic-dr 7s ease-in-out infinite alternate; }
+.ic-tw { transform-box: fill-box; transform-origin: center; animation: ic-tw var(--d, 2.4s) ease-in-out var(--o, 0s) infinite; }
+/* snow */
+.ic-spin { transform-origin: 12px 8px; animation: ic-spin var(--sp, 16s) linear infinite; }
+.ic-fall { animation: ic-fall var(--d) ease-in var(--o) infinite; }
+.ic-mound { transform-origin: 12px 21.5px; animation: ic-grow 3.6s ease-in-out infinite alternate; }
+/* ice */
+.ic-gl { transform-box: fill-box; transform-origin: center; animation: ic-tw var(--d, 2.2s) ease-in-out var(--o, 0s) infinite; }
+.ic-glow1 { animation: ic-g1 3.2s ease-in-out infinite; } .ic-glow2 { animation: ic-g2 2.4s ease-in-out infinite; } .ic-glow3 { animation: ic-g3 1.4s ease-in-out infinite; }
+.ic-sheen { fill: #fff; stroke: none; opacity: .5; animation: ic-sheen var(--sh, 2.6s) ease-in-out infinite; }
+.ic-rim { stroke-dasharray: 1.5 3; stroke-width: 1; opacity: .7; animation: ic-rim 2.2s linear infinite; }
+.ic-spk { transform-box: fill-box; transform-origin: center; animation: ic-tw var(--d, 1.4s) ease-in-out var(--o, 0s) infinite; }
+
+@keyframes ic-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes ic-dl { to { stroke-dashoffset: -7.2; } }
+@keyframes ic-dh { to { stroke-dashoffset: -11; } }
+@keyframes ic-gust { to { stroke-dashoffset: 40; } }
+@keyframes ic-breathe { 0%, 100% { opacity: .4; } 50% { opacity: .22; } }
+@keyframes ic-rise { from { transform: scaleY(0); } to { transform: scaleY(var(--lv)); } }
+@keyframes ic-wob { from { transform: scaleY(var(--lv)); } to { transform: scaleY(calc(var(--lv) + .07)); } }
+@keyframes ic-shiver { from { transform: translateX(-.35px); } to { transform: translateX(.35px); } }
+@keyframes ic-spin { to { transform: rotate(360deg); } }
+@keyframes ic-tw { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .2; transform: scale(.55); } }
+@keyframes ic-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes ic-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+@keyframes ic-beats { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes ic-heat { 0%, 100% { opacity: 0; transform: translateY(1px); } 50% { opacity: .8; transform: translateY(-1.5px); } }
+@keyframes ic-dr { from { transform: translateX(-1.8px); } to { transform: translateX(1.8px); } }
+@keyframes ic-fall { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+@keyframes ic-grow { from { transform: scaleY(1); } to { transform: scaleY(1.07); } }
+@keyframes ic-g1 { 0%, 100% { filter: drop-shadow(0 0 1px currentColor); } 50% { filter: drop-shadow(0 0 4px currentColor); } }
+@keyframes ic-g2 { 0%, 100% { filter: drop-shadow(0 0 2px currentColor); } 50% { filter: drop-shadow(0 0 6px currentColor); } }
+@keyframes ic-g3 { 0%, 100% { filter: drop-shadow(0 0 3px currentColor); } 50% { filter: drop-shadow(0 0 9px currentColor); } }
+@keyframes ic-sheen { 0% { transform: translateX(-9px); } 60%, 100% { transform: translateX(26px); } }
+@keyframes ic-rim { to { stroke-dashoffset: -9; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ic, .ic * { animation: none !important; }
+  .ic-cutd { stroke-dashoffset: 0; }
+  .ic-m { transform: scaleY(var(--lv)); }
+}

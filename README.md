@@ -82,3 +82,7 @@ The thresholds behind the verdict (rain, gusts, cold, ice, fog) are constants at
 ## Safety note
 
 This is an informational tool, not a safety system. **Ice risk is an estimate** from air and ground temperature, recent moisture, snowfall and freezing-rain codes. Road surface temperature is not forecast, so bridges, shade and early mornings can be icy when the numbers look fine. The "on the bike" advice is general guidance written for a motorcycle. Always judge conditions yourself.
+
+## Icons
+
+`icons.js` and `icons.css` hold the animated tile icons (rain, wind, temperature, sky, snow, ice) and their states. The Guide lists every state.

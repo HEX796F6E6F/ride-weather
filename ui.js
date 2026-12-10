@@ -100,30 +100,69 @@
 
   const tag = (e, extra) => e ? '<span class="tag s' + e.lvl + '">' + esc(e.name) + (extra || '') + '</span>' : '';
 
+  /* Which icon state to show for a window. */
+  function iconStates(an) {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const avgWind = an.windAvg || 0;
+    const mid = fmt.nn(an.tMin) ? (an.tMin + an.tMax) / 2 : null;
+    const day = an.daylight === null || an.daylight >= 0.5;
+    const cloud = fmt.nn(an.cloudAvg) ? an.cloudAvg : 50;
+    const fog = an.fogHours > 0 || (an.visMin !== null && an.visMin < THRESHOLDS.visBad);
+    let sky = 'cloudy';
+    if (fog) sky = 'fog';
+    else if (cloud < 25) sky = day ? 'sunny' : 'night';
+    else if (cloud < 60) sky = day ? 'partly' : 'night';
+    const windState = avgWind < 3 ? 'none' : (avgWind >= 30 || (an.gustMax || 0) >= 50 ? 'strong' : 'light');
+    return {
+      rain: an.rainTotal <= 0.05 ? 'dry' : (an.rainPeak > 2.5 ? 'heavy' : 'light'),
+      wind: windState,
+      windDur: windState === 'strong' ? 0.6 : Math.max(1.2, 3 - avgWind / 12),
+      temp: mid === null ? 'mild' : mid <= 4 ? 'cold' : mid >= 25 ? 'hot' : 'mild',
+      tempLv: mid === null ? 0.55 : clamp(0.12 + (mid + 5) / 40 * 0.86, 0.12, 0.98),
+      sky,
+      snow: an.snowTotal > 0.05 ? (an.snowPeak < 0.5 ? 'light' : 'heavy') : (an.depthMax > 0 ? 'drift' : 'none'),
+      ice: an.iceMax
+    };
+  }
+
   function tilesHTML(an) {
     const T = (o) => '<div class="tile s' + o.st + '"><div class="tk">' + o.k + '</div>' +
       '<div class="tico">' + o.icon + '</div><div class="wm">' + o.wm + '</div>' +
       '<div class="v mono">' + o.v + '</div><div class="d">' + o.d + '</div><div class="tg">' + (o.tag || '') + '</div></div>';
     const rainE = pick(RAIN_SCALE, an.rainPeak), feel = feelTag(an.feelsMin), gustE = pick(WIND_SCALE, an.gustMax);
-    const windDur = Math.max(0.5, 3 - (an.windAvg || 0) / 12).toFixed(2) + 's';
-    const rainOn = an.rainTotal > 0.05 ? 'on' : '';
     const iceTxt = an.iceMax === 0 ? 'None' : ['', 'Watch', 'Possible', 'Likely'][an.iceMax];
     const skyW = fmt.wmo(an.skyCode), visE = pick(VIS_SCALE, an.visMin);
+    const st = iconStates(an), still = { plain: true, still: true };
     return [
-      T({ st: an.st.vis, k: 'Sky & visibility', icon: icon('cloud', 'drift'), wm: icon('cloud', 'drift'),
+      T({ st: an.st.vis, k: 'Sky & visibility', icon: IC.sky(st.sky), wm: IC.sky(st.sky, still),
         v: num(an.cloudAvg, 0) + ' <small>% cloud</small>', d: skyW.e + ' ' + skyW.t + ' · visibility ' + (an.fogHours ? 'fog ' + an.fogHours + ' h, ' : 'min ') + fmt.vis(an.visMin), tag: tag(visE) }),
-      T({ st: an.st.rain, k: 'Rain', icon: icon('rain', rainOn, '--d:' + (an.rainPeak > 2.5 ? '.5s' : '1s')), wm: icon('rain', rainOn),
+      T({ st: an.st.rain, k: 'Rain', icon: IC.rain(st.rain), wm: IC.rain(st.rain, still),
         v: num(an.rainTotal, 1) + ' <small>mm</small>', d: 'peak ' + n1(an.rainPeak) + ' mm/h · chance ≤ ' + n0(an.probMax) + '%', tag: tag(rainE) }),
-      T({ st: an.st.temp, k: 'Temperature', icon: icon('thermo'), wm: icon('thermo'),
+      T({ st: an.st.temp, k: 'Temperature', icon: IC.temp(st.temp, null, st.tempLv), wm: IC.temp(st.temp, still, st.tempLv),
         v: num(an.tMin, 0) + (Math.round(an.tMin) !== Math.round(an.tMax) ? '–' + num(an.tMax, 0) : '') + ' <small>°C</small>',
         d: 'feels like ' + n0(an.feelsMin) + (Math.round(an.feelsMin) !== Math.round(an.feelsMax) ? ' to ' + n0(an.feelsMax) : '') + ' °C', tag: tag(feel) }),
-      T({ st: an.st.wind, k: 'Wind', icon: icon('wind', 'on', '--d:' + windDur), wm: icon('wind', 'on', '--d:' + windDur),
+      T({ st: an.st.wind, k: 'Wind', icon: IC.wind(st.wind, null, st.windDur), wm: IC.wind(st.wind, still, st.windDur),
         v: num(an.windAvg, 0) + ' <small>km/h ' + fmt.compass(an.dir) + '</small>', d: 'gusts up to ' + n0(an.gustMax) + ' km/h', tag: tag(gustE, ' gusts') }),
-      T({ st: an.st.snow, k: 'Snow', icon: icon('snow', an.snowTotal > 0.05 ? 'on' : ''), wm: icon('snow', an.snowTotal > 0.05 ? 'on' : ''),
+      T({ st: an.st.snow, k: 'Snow', icon: IC.snow(st.snow), wm: IC.snow(st.snow, still),
         v: num(an.snowTotal, 1) + ' <small>cm</small>', d: an.depthMax > 0 ? 'ground cover ' + n1(an.depthMax) + ' cm' : 'no snow cover', tag: '' }),
-      T({ st: an.st.ice, k: 'Ice risk', icon: icon('shield', an.iceMax >= 2 ? 'pulse' : ''), wm: icon('shield'),
+      T({ st: an.st.ice, k: 'Ice risk', icon: IC.ice(st.ice), wm: IC.ice(st.ice, still),
         v: iceTxt, d: an.iceMax ? esc(LEVEL_TEXT[an.iceMax]) + (an.iceHours ? ' · ' + an.iceHours + ' h' : '') : 'air temp stays above ' + THRESHOLDS.iceWatchTemp + ' °C', tag: '' })
     ].join('');
+  }
+
+  /* Every icon in every state, for the Guide. */
+  function iconLegendHTML(an) {
+    const cur = iconStates(an);
+    const G = (title, items) => '<div class="lg"><h4>' + title + '</h4><div class="lgrid">' + items.map(([svgStr, label, on]) =>
+      '<div class="lgi' + (on ? ' here' : '') + '"><span class="lgv">' + svgStr + '</span><span>' + label + '</span></div>').join('') + '</div></div>';
+    return '<div class="gblock"><h3>Icon legend <small>every state</small></h3>' +
+      G('Rain', [[IC.rain('dry'), 'Dry', cur.rain === 'dry'], [IC.rain('light'), 'Light', cur.rain === 'light'], [IC.rain('heavy'), 'Heavy', cur.rain === 'heavy']]) +
+      G('Wind', [[IC.wind('none'), 'Calm', cur.wind === 'none'], [IC.wind('light'), 'Breezy', cur.wind === 'light'], [IC.wind('strong'), 'Strong', cur.wind === 'strong']]) +
+      G('Temperature', [[IC.temp('cold'), 'Cold, 4 °C or below', cur.temp === 'cold'], [IC.temp('mild'), 'Mild', cur.temp === 'mild'], [IC.temp('hot'), 'Hot, 25 °C or above', cur.temp === 'hot']]) +
+      G('Sky', [[IC.sky('sunny'), 'Sunny', cur.sky === 'sunny'], [IC.sky('partly'), 'Partly cloudy', cur.sky === 'partly'], [IC.sky('cloudy'), 'Cloudy', cur.sky === 'cloudy'], [IC.sky('fog'), 'Fog', cur.sky === 'fog'], [IC.sky('night'), 'Clear night', cur.sky === 'night']]) +
+      G('Snow', [[IC.snow('none'), 'None', cur.snow === 'none'], [IC.snow('light'), 'Light', cur.snow === 'light'], [IC.snow('heavy'), 'Heavy', cur.snow === 'heavy'], [IC.snow('drift'), 'On the ground', cur.snow === 'drift']]) +
+      G('Ice', [[IC.ice(0), 'None', cur.ice === 0], [IC.ice(1), 'Watch', cur.ice === 1], [IC.ice(2), 'Possible', cur.ice === 2], [IC.ice(3), 'Likely', cur.ice === 3]]) +
+      '<div class="note">The icon you see on each tile matches the highlighted one here. The ice icon swerves wider and faster as the risk grows.</div></div>';
   }
 
   function modelsHTML(data, an) {
@@ -183,7 +222,8 @@
         'Gusts decide the ride: they are often 1.5–2× the steady wind. Headwind costs fuel and adds cold, tailwind helps, crosswind is the dangerous one. This app flags gusts from ' +
         THRESHOLDS.gustWarn + ' km/h (caution) and ' + THRESHOLDS.gustBad + ' km/h (poor).') +
       table('Visibility', icon('cloud', 'sm'), 'horizontal distance you can see', VIS_SCALE, marks.vis,
-        'Models forecast fog on a coarse grid, so thin local fog (river valleys such as the Oise, fields at dawn) is often missed. Treat a calm, clear, cold night followed by a damp morning as a fog risk even when the forecast says clear.');
+        'Models forecast fog on a coarse grid, so thin local fog (river valleys such as the Oise, fields at dawn) is often missed. Treat a calm, clear, cold night followed by a damp morning as a fog risk even when the forecast says clear.') +
+      iconLegendHTML(an);
   }
 
   root.UI = { n0, n1, esc, icon, num, animateNums, windowLabel, verdictHTML, tilesHTML, modelsHTML, meaningHTML, guideHTML, RAIN_SCALE, ACC_SCALE, WIND_SCALE, VIS_SCALE };

@@ -270,6 +270,8 @@
     const cv = vals('cloud'), vv = vals('vis');
     const visMin = vv.length ? Math.min(...vv) : null;
     const fogHours = rows.filter(r => r.fog || (nn(r.vis.c) && r.vis.c < T.visBad)).length;
+    const dv = vals('day');
+    const snowPeak = Math.max(0, ...vals('snow', precipRows));
     const codes = rows.map(r => r.code.c).filter(nn);
     const skyCode = codes.length ? mode(codes) : null;
     const byModel = {};
@@ -307,7 +309,7 @@
       feelsMin: fv.length ? Math.min(...fv) : null, feelsMax: fv.length ? Math.max(...fv) : null,
       windAvg: mean(wv), windMax: wv.length ? Math.max(...wv) : null,
       gustMax: gv.length ? Math.max(...gv) : null, dir: circMean(dirs),
-      cloudAvg: mean(cv), visMin, fogHours, skyCode,
+      cloudAvg: mean(cv), daylight: dv.length ? mean(dv) : null, snowPeak, visMin, fogHours, skyCode,
       snowTotal, depthMax, iceMax, iceHours, byModel, st, level, reasons,
       verdict: ['Good to ride', 'Ride with care', 'Poor conditions'][level]
     };
