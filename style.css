@@ -119,13 +119,13 @@ details.card:not([open]) > summary::after { transform: rotate(-90deg); }
 .reasons { color: var(--muted); }
 
 /* ---------- Tiles ---------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 12px; }
 .tile { --c: var(--ok); position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 60%), var(--card-solid); transition: transform .2s, border-color .2s, box-shadow .2s; animation: rise .5s both; }
 .tile.s0 { --c: var(--ok); } .tile.s1 { --c: var(--warn); } .tile.s2 { --c: var(--bad); }
 .tile { background-color: var(--card-solid); color: var(--text); }
 .tile:hover { transform: translateY(-2px); border-color: var(--c); box-shadow: 0 8px 26px -12px var(--c); }
 .tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); box-shadow: 0 0 12px var(--c); }
-.tile:nth-child(2) { animation-delay: .05s; } .tile:nth-child(3) { animation-delay: .1s; } .tile:nth-child(4) { animation-delay: .15s; } .tile:nth-child(5) { animation-delay: .2s; }
+.tile:nth-child(2) { animation-delay: .05s; } .tile:nth-child(3) { animation-delay: .1s; } .tile:nth-child(4) { animation-delay: .15s; } .tile:nth-child(5) { animation-delay: .2s; } .tile:nth-child(6) { animation-delay: .25s; }
 .tk { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .09em; }
 .tico { position: absolute; right: 12px; top: 10px; color: var(--c); } .tico .ico { width: 24px; height: 24px; }
 .wm { position: absolute; right: -14px; bottom: -18px; color: var(--c); opacity: .07; pointer-events: none; } .wm .ico { width: 96px; height: 96px; stroke-width: 1.2; }
@@ -226,7 +226,6 @@ body.popup .badge { font-size: 13px; }
   .tools { width: 100%; }
   .suggest { width: 100%; }
   .models .mchip { min-width: calc(50% - 4px); flex: 1; }
-  .tile:last-child { grid-column: 1 / -1; }
 }
 
 /* sky icon: slow drift */

@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const S = { settings: null, data: null, view: 48, perModel: false, winOnly: false };
   const ic = UI.icon;
-  const CHARTS = [['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['sky', 'Sky & visibility', 'cloud'], ['ice', 'Snow & ice', 'snow']];
+  const CHARTS = [['sky', 'Sky & visibility', 'cloud'], ['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['ice', 'Snow & ice', 'snow']];
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -317,6 +317,30 @@
       cum.c[i] = i < data.iNow ? null : accC; data.modelIds.forEach(id => (cum[id][i] = i < data.iNow ? null : (fmt.nn(r.precip.by[id]) || i === data.iNow ? accM[id] : null)));
     }
 
+    const visK = r => (fmt.nn(r.vis.c) ? Math.min(r.vis.c / 1000, 10) : null);
+    if (on.sky) {
+      mkChart('Cloud cover & visibility', legend([['Cloud cover % (bars)', '#94a3b8'], ['Visibility km, capped at 10 (right axis)', 'var(--accent)']]) + mlegend, {
+        h: 230, hasRight: true, lMin: 0, lMax: 100, rMin: 0, rMax: 10,
+        refs: [{ axis: 'r', y: THRESHOLDS.visBad / 1000, color: '#ef4444', label: 'fog < 1 km' }, { axis: 'r', y: THRESHOLDS.visWarn / 1000, color: '#f59e0b', label: 'mist < 4 km' }],
+        series: [
+          { type: 'bar', color: '#94a3b8', get: r => r.cloud.c, opacity: .45 },
+          ...(!ML ? [] : data.modelIds).map(id => ({ type: 'line', axis: 'r', color: MODELS.find(m => m.id === id).color, width: 1.1, opacity: .6, get: r => (fmt.nn(r.vis.by[id]) ? Math.min(r.vis.by[id] / 1000, 10) : null) })),
+          { type: 'line', axis: 'r', color: 'var(--accent)', width: 2.6, get: visK }
+        ],
+        lFmt: v => v + '%', rFmt: v => v + ' km',
+        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Fog', r.fog || (fmt.nn(r.vis.c) && r.vis.c < THRESHOLDS.visBad) ? 'yes' : 'no'],
+          ...modelTip('vis', v => fmt.vis(v))(r)]; }
+      }, null, 'cloud');
+      mkChart('Sky strip', legend([['Sun', '#facc15'], ['Cloud', '#94a3b8'], ['Clear night', '#6366f1'], ['Fog', '#e2e8f0']]), {
+        rows: [
+          { label: 'Sky', fill: r => { const c = r.cloud.c; if (r.fog) return '#e2e8f0'; if (!fmt.nn(c)) return 'transparent'; const day = !fmt.nn(r.day.c) || r.day.c >= .5;
+            return c < 25 ? (day ? 'rgba(250,204,21,.65)' : 'rgba(99,102,241,.35)') : 'rgba(148,163,184,' + (0.15 + c / 100 * 0.65).toFixed(2) + ')'; } },
+          { label: 'Vis', fill: r => { const v = r.vis.c; return !fmt.nn(v) ? 'transparent' : v < THRESHOLDS.visBad ? 'var(--ice3)' : v < THRESHOLDS.visWarn ? 'var(--ice1)' : 'var(--ice0)'; } }
+        ],
+        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Daylight', fmt.nn(r.day.c) ? (r.day.c >= .5 ? 'day' : 'night') : '–']]; }
+      }, drawStrip, 'cloud');
+    }
+
     if (on.rain) mkChart('Rain – mm per hour & accumulation from now', legend([['Consensus mm/h', 'var(--rain)'], ['Accumulated mm (right axis)', 'var(--text)']]) + mlegend, {
       h: 250, hasRight: true, lMin: 0, lMax: 1, rMin: 0, rMax: 2,
       series: [
@@ -351,30 +375,6 @@
       ],
       tip: r => [['Wind', n0(r.wind.c) + ' km/h ' + fmt.compass(r.dir.c)], ['Gusts', n0(r.gust.c) + ' km/h'], ['Gust range', n0(r.gust.min) + '–' + n0(r.gust.max)], ...modelTip('gust', v => (fmt.nn(v) ? Math.round(v) + '' : '–'))(r)]
     }, null, 'wind');
-
-    const visK = r => (fmt.nn(r.vis.c) ? Math.min(r.vis.c / 1000, 10) : null);
-    if (on.sky) {
-      mkChart('Cloud cover & visibility', legend([['Cloud cover % (bars)', '#94a3b8'], ['Visibility km, capped at 10 (right axis)', 'var(--accent)']]) + mlegend, {
-        h: 230, hasRight: true, lMin: 0, lMax: 100, rMin: 0, rMax: 10,
-        refs: [{ axis: 'r', y: THRESHOLDS.visBad / 1000, color: '#ef4444', label: 'fog < 1 km' }, { axis: 'r', y: THRESHOLDS.visWarn / 1000, color: '#f59e0b', label: 'mist < 4 km' }],
-        series: [
-          { type: 'bar', color: '#94a3b8', get: r => r.cloud.c, opacity: .45 },
-          ...(!ML ? [] : data.modelIds).map(id => ({ type: 'line', axis: 'r', color: MODELS.find(m => m.id === id).color, width: 1.1, opacity: .6, get: r => (fmt.nn(r.vis.by[id]) ? Math.min(r.vis.by[id] / 1000, 10) : null) })),
-          { type: 'line', axis: 'r', color: 'var(--accent)', width: 2.6, get: visK }
-        ],
-        lFmt: v => v + '%', rFmt: v => v + ' km',
-        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Fog', r.fog || (fmt.nn(r.vis.c) && r.vis.c < THRESHOLDS.visBad) ? 'yes' : 'no'],
-          ...modelTip('vis', v => fmt.vis(v))(r)]; }
-      }, null, 'cloud');
-      mkChart('Sky strip', legend([['Sun', '#facc15'], ['Cloud', '#94a3b8'], ['Clear night', '#6366f1'], ['Fog', '#e2e8f0']]), {
-        rows: [
-          { label: 'Sky', fill: r => { const c = r.cloud.c; if (r.fog) return '#e2e8f0'; if (!fmt.nn(c)) return 'transparent'; const day = !fmt.nn(r.day.c) || r.day.c >= .5;
-            return c < 25 ? (day ? 'rgba(250,204,21,.65)' : 'rgba(99,102,241,.35)') : 'rgba(148,163,184,' + (0.15 + c / 100 * 0.65).toFixed(2) + ')'; } },
-          { label: 'Vis', fill: r => { const v = r.vis.c; return !fmt.nn(v) ? 'transparent' : v < THRESHOLDS.visBad ? 'var(--ice3)' : v < THRESHOLDS.visWarn ? 'var(--ice1)' : 'var(--ice0)'; } }
-        ],
-        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Daylight', fmt.nn(r.day.c) ? (r.day.c >= .5 ? 'day' : 'night') : '–']]; }
-      }, drawStrip, 'cloud');
-    }
 
     const iceCol = l => ['var(--ice0)', 'var(--ice1)', 'var(--ice2)', 'var(--ice3)'][l];
     if (on.ice) mkChart('Snow & ice risk', legend([['None', '#8fd3a4'], ['Watch', '#e8c547'], ['Possible', '#f0a35e'], ['Likely', '#e66a6a']]), {

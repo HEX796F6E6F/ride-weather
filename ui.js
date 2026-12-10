@@ -110,6 +110,8 @@
     const iceTxt = an.iceMax === 0 ? 'None' : ['', 'Watch', 'Possible', 'Likely'][an.iceMax];
     const skyW = fmt.wmo(an.skyCode), visE = pick(VIS_SCALE, an.visMin);
     return [
+      T({ st: an.st.vis, k: 'Sky & visibility', icon: icon('cloud', 'drift'), wm: icon('cloud', 'drift'),
+        v: num(an.cloudAvg, 0) + ' <small>% cloud</small>', d: skyW.e + ' ' + skyW.t + ' · visibility ' + (an.fogHours ? 'fog ' + an.fogHours + ' h, ' : 'min ') + fmt.vis(an.visMin), tag: tag(visE) }),
       T({ st: an.st.rain, k: 'Rain', icon: icon('rain', rainOn, '--d:' + (an.rainPeak > 2.5 ? '.5s' : '1s')), wm: icon('rain', rainOn),
         v: num(an.rainTotal, 1) + ' <small>mm</small>', d: 'peak ' + n1(an.rainPeak) + ' mm/h · chance ≤ ' + n0(an.probMax) + '%', tag: tag(rainE) }),
       T({ st: an.st.temp, k: 'Temperature', icon: icon('thermo'), wm: icon('thermo'),
@@ -121,8 +123,6 @@
         v: num(an.snowTotal, 1) + ' <small>cm</small>', d: an.depthMax > 0 ? 'ground cover ' + n1(an.depthMax) + ' cm' : 'no snow cover', tag: '' }),
       T({ st: an.st.ice, k: 'Ice risk', icon: icon('shield', an.iceMax >= 2 ? 'pulse' : ''), wm: icon('shield'),
         v: iceTxt, d: an.iceMax ? esc(LEVEL_TEXT[an.iceMax]) + (an.iceHours ? ' · ' + an.iceHours + ' h' : '') : 'air temp stays above ' + THRESHOLDS.iceWatchTemp + ' °C', tag: '' })
-      ,T({ st: an.st.vis, k: 'Sky & visibility', icon: icon('cloud', 'drift'), wm: icon('cloud', 'drift'),
-        v: num(an.cloudAvg, 0) + ' <small>% cloud</small>', d: skyW.e + ' ' + skyW.t + ' · visibility ' + (an.fogHours ? 'fog ' + an.fogHours + ' h, ' : 'min ') + fmt.vis(an.visMin), tag: tag(visE) })
     ].join('');
   }
 

@@ -131,7 +131,7 @@
   }
 
   async function fetchForecast(lat, lon, modelIds, force) {
-    const key = 'fc:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + modelIds.join('+');
+    const key = 'fc2:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + modelIds.join('+');
     const store = root.chrome && chrome.storage && chrome.storage.local;
     if (!force && store) {
       try {
