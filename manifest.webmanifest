@@ -1,0 +1,2 @@
+{ "name": "Ride Weather", "short_name": "Ride Weather", "start_url": "./", "display": "standalone", "background_color": "#080d14", "theme_color": "#080d14",
+  "icons": [ { "src": "icon128.png", "sizes": "128x128", "type": "image/png" }, { "src": "icon180.png", "sizes": "180x180", "type": "image/png" } ] }

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ride Weather">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Ride Weather</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="radar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div>
+        <h1>Ride Weather <span class="pl" id="place"></span></h1>
+        <div class="sub" id="updated">Loading…</div>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="searchbox"><span id="ic-search"></span><input type="search" id="q" placeholder="Search a place…" autocomplete="off"><div class="suggest" id="suggest" hidden></div></div>
+      <button id="locate" class="locbtn" title="Use my current location"><span id="ic-locate"></span>Locate me</button>
+      <label class="check" title="Re-detect your position every time the dashboard opens"><input type="checkbox" id="auto"> follow me</label>
+      <div class="chips" id="places"></div>
+      <button id="refresh" title="Reload forecast"><span id="ic-refresh"></span></button>
+      <button id="theme" title="Theme: auto / dark / light"><span id="ic-theme"></span><span id="themeLabel">auto</span></button>
+      <a id="windy" target="_blank" rel="noopener">Windy <span id="ic-ext"></span></a>
+    </div>
+  </header>
+
+  <div id="error"></div>
+
+  <section class="card" id="windowCard">
+    <h2><span class="t"><span id="ic-clock"></span>Ride window</span><small id="windowLabel"></small></h2>
+    <div class="ridebar">
+      <button data-next="2">Next 2 h</button>
+      <button data-next="4">Next 4 h</button>
+      <button data-next="8">Next 8 h</button>
+      <span style="color:var(--muted)">or</span>
+      <select id="day"></select>
+      <label>from <select id="from"></select></label>
+      <label>to <select id="to"></select></label>
+    </div>
+    <div id="verdict"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="means" id="means"></div>
+    <div class="models" id="models"></div>
+  </section>
+
+  <details class="card" id="guideCard" open>
+    <summary><span class="t"><span id="ic-book"></span>What the numbers feel like</span><small>rain · accumulation · wind &mdash; your window is highlighted</small></summary>
+    <div id="guide"></div>
+  </details>
+
+  <section class="card charts">
+    <h2><span class="t"><span id="ic-chart"></span>Forecast</span><small id="views"></small></h2>
+    <div class="toggles" id="toggles" style="margin-bottom:6px"></div>
+    <div id="charts"></div>
+    <div class="note">Thin coloured lines are the individual models; the bold line/bars are their consensus (mean for rain, median for temperature and wind). Shaded band = your ride window, glowing line = now. Hover for values.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span id="ic-table"></span>Hourly data</span><small>precipitation = mm in the hour ending at that time</small></h2>
+    <div class="tablebar">
+      <label class="check"><input type="checkbox" id="permodel"> show each model</label>
+      <label class="check"><input type="checkbox" id="winonly"> ride window only</label>
+      <button id="csv"><span id="ic-dl"></span>Export CSV</button>
+    </div>
+    <div class="tscroll" id="tableScroll"><table class="t" id="table"></table></div>
+    <div class="note">Ice risk is an estimate from air temperature, ground temperature, recent moisture, snowfall and freezing-rain codes. Road surface temperature isn't forecast, so treat it as a prompt to look closer – bridges, shade and early mornings are worst.</div>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<script src="webshim.js"></script>
+<script src="shared.js"></script>
+<script src="ui.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
