@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const S = { settings: null, data: null, view: 48, perModel: false, winOnly: false };
   const ic = UI.icon;
-  const CHARTS = [['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['ice', 'Snow & ice', 'snow']];
+  const CHARTS = [['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['sky', 'Sky & visibility', 'cloud'], ['ice', 'Snow & ice', 'snow']];
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -22,7 +22,7 @@
   async function load(force) {
     $('error').innerHTML = '';
     $('updated').textContent = 'Loading…';
-    if (!S.data) { $('tiles').innerHTML = '<div class="sk"></div>'.repeat(5); $('charts').innerHTML = '<div class="sk" style="min-height:220px"></div>'; }
+    if (!S.data) { $('tiles').innerHTML = '<div class="sk"></div>'.repeat(6); $('charts').innerHTML = '<div class="sk" style="min-height:220px"></div>'; }
     try {
       const json = await WR.fetchForecast(S.settings.lat, S.settings.lon, S.settings.models, force);
       S.data = WR.build(json, S.settings.models);
@@ -352,6 +352,30 @@
       tip: r => [['Wind', n0(r.wind.c) + ' km/h ' + fmt.compass(r.dir.c)], ['Gusts', n0(r.gust.c) + ' km/h'], ['Gust range', n0(r.gust.min) + '–' + n0(r.gust.max)], ...modelTip('gust', v => (fmt.nn(v) ? Math.round(v) + '' : '–'))(r)]
     }, null, 'wind');
 
+    const visK = r => (fmt.nn(r.vis.c) ? Math.min(r.vis.c / 1000, 10) : null);
+    if (on.sky) {
+      mkChart('Cloud cover & visibility', legend([['Cloud cover % (bars)', '#94a3b8'], ['Visibility km, capped at 10 (right axis)', 'var(--accent)']]) + mlegend, {
+        h: 230, hasRight: true, lMin: 0, lMax: 100, rMin: 0, rMax: 10,
+        refs: [{ axis: 'r', y: THRESHOLDS.visBad / 1000, color: '#ef4444', label: 'fog < 1 km' }, { axis: 'r', y: THRESHOLDS.visWarn / 1000, color: '#f59e0b', label: 'mist < 4 km' }],
+        series: [
+          { type: 'bar', color: '#94a3b8', get: r => r.cloud.c, opacity: .45 },
+          ...(!ML ? [] : data.modelIds).map(id => ({ type: 'line', axis: 'r', color: MODELS.find(m => m.id === id).color, width: 1.1, opacity: .6, get: r => (fmt.nn(r.vis.by[id]) ? Math.min(r.vis.by[id] / 1000, 10) : null) })),
+          { type: 'line', axis: 'r', color: 'var(--accent)', width: 2.6, get: visK }
+        ],
+        lFmt: v => v + '%', rFmt: v => v + ' km',
+        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Fog', r.fog || (fmt.nn(r.vis.c) && r.vis.c < THRESHOLDS.visBad) ? 'yes' : 'no'],
+          ...modelTip('vis', v => fmt.vis(v))(r)]; }
+      }, null, 'cloud');
+      mkChart('Sky strip', legend([['Sun', '#facc15'], ['Cloud', '#94a3b8'], ['Clear night', '#6366f1'], ['Fog', '#e2e8f0']]), {
+        rows: [
+          { label: 'Sky', fill: r => { const c = r.cloud.c; if (r.fog) return '#e2e8f0'; if (!fmt.nn(c)) return 'transparent'; const day = !fmt.nn(r.day.c) || r.day.c >= .5;
+            return c < 25 ? (day ? 'rgba(250,204,21,.65)' : 'rgba(99,102,241,.35)') : 'rgba(148,163,184,' + (0.15 + c / 100 * 0.65).toFixed(2) + ')'; } },
+          { label: 'Vis', fill: r => { const v = r.vis.c; return !fmt.nn(v) ? 'transparent' : v < THRESHOLDS.visBad ? 'var(--ice3)' : v < THRESHOLDS.visWarn ? 'var(--ice1)' : 'var(--ice0)'; } }
+        ],
+        tip: r => { const w = fmt.wmo(r.code.c); return [['Sky', w.e + ' ' + w.t], ['Cloud cover', n0(r.cloud.c) + '%'], ['Visibility', fmt.vis(r.vis.c)], ['Daylight', fmt.nn(r.day.c) ? (r.day.c >= .5 ? 'day' : 'night') : '–']]; }
+      }, drawStrip, 'cloud');
+    }
+
     const iceCol = l => ['var(--ice0)', 'var(--ice1)', 'var(--ice2)', 'var(--ice3)'][l];
     if (on.ice) mkChart('Snow & ice risk', legend([['None', '#8fd3a4'], ['Watch', '#e8c547'], ['Possible', '#f0a35e'], ['Likely', '#e66a6a']]), {
       rows: [
@@ -395,7 +419,7 @@
   function renderTable() {
     const { data, an } = { data: S.data, an: S.an };
     const { rows } = tableRows();
-    const head = ['Time', 'Sky', 'Rain mm', 'Range', 'Chance', 'Σ mm', 'Temp °C', 'Feels °C', 'Wind', 'Gust', 'Dir', 'Snow cm', 'Cover cm', 'Frz level m', 'Ground °C', 'Ice risk'];
+    const head = ['Time', 'Sky', 'Cloud %', 'Vis', 'Rain mm', 'Range', 'Chance', 'Σ mm', 'Temp °C', 'Feels °C', 'Wind', 'Gust', 'Dir', 'Snow cm', 'Cover cm', 'Frz level m', 'Ground °C', 'Ice risk'];
     let acc = 0, lastDay = '';
     let html = '<thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
     for (const r of rows) {
@@ -408,6 +432,8 @@
       const p = r.precip.c;
       html += '<tr class="' + trc + '"><td>' + fmt.hh(r.t) + ':00</td>' +
         '<td title="' + w.t + (r.frzRain ? ' – freezing rain in at least one model' : '') + '">' + w.e + '</td>' +
+        '<td>' + (fmt.nn(r.cloud.c) ? Math.round(r.cloud.c) : '–') + '</td>' +
+        '<td class="' + (fmt.nn(r.vis.c) && (r.vis.c < THRESHOLDS.visBad || r.fog) ? 'cell-2' : fmt.nn(r.vis.c) && r.vis.c < THRESHOLDS.visWarn ? 'cell-1' : '') + '">' + fmt.vis(r.vis.c) + '</td>' +
         '<td class="' + cls(p, 0.1, THRESHOLDS.rainPeakBad).trim() + '">' + (fmt.nn(p) ? p.toFixed(1) : '–') + '</td>' +
         '<td>' + (fmt.nn(r.precip.min) ? r.precip.min.toFixed(1) + '–' + r.precip.max.toFixed(1) : '–') + '</td>' +
         '<td class="' + cls(r.prob.c, THRESHOLDS.probWarn, 101).trim() + '">' + (fmt.nn(r.prob.c) ? Math.round(r.prob.c) + '%' : '–') + '</td>' +
@@ -427,6 +453,7 @@
           const m = MODELS.find(x => x.id === id), g = k => r[k].by[id];
           const lvl = r.iceBy[id];
           html += '<tr class="mod ' + trc + '"><td><span class="dot" style="background:' + m.color + '"></span> ' + m.label + '</td><td></td>' +
+            '<td>' + (fmt.nn(g('cloud')) ? Math.round(g('cloud')) : '–') + '</td><td>' + fmt.vis(g('vis')) + '</td>' +
             '<td>' + (fmt.nn(g('precip')) ? g('precip').toFixed(1) : '–') + '</td><td></td><td>' + (fmt.nn(g('prob')) ? Math.round(g('prob')) + '%' : '–') + '</td><td></td>' +
             '<td>' + n1(g('temp')) + '</td><td>' + n1(g('feels')) + '</td><td>' + n0(g('wind')) + '</td><td>' + n0(g('gust')) + '</td><td>' + fmt.compass(g('dir')) + '</td>' +
             '<td>' + (fmt.nn(g('snow')) ? g('snow').toFixed(1) : '–') + '</td><td>' + (fmt.nn(g('depth')) ? g('depth').toFixed(1) : '–') + '</td>' +
@@ -440,7 +467,7 @@
 
   function exportCSV() {
     const { data } = S;
-    const keys = ['precip', 'prob', 'temp', 'feels', 'wind', 'gust', 'dir', 'snow', 'depth', 'frz', 'soil'];
+    const keys = ['cloud', 'vis', 'precip', 'prob', 'temp', 'feels', 'wind', 'gust', 'dir', 'snow', 'depth', 'frz', 'soil'];
     const cols = ['time', 'ice_risk'];
     keys.forEach(k => { cols.push(k + '_consensus'); data.modelIds.forEach(id => cols.push(k + '_' + id)); });
     const lines = [cols.join(',')];

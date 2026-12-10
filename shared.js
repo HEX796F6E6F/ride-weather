@@ -17,7 +17,9 @@
     feelsBad: -3,          // °C feels-like -> poor
     iceWatchTemp: 4,       // °C air temp where cold surfaces start to matter
     iceFrostTemp: 3,       // °C air temp with moisture -> frost / black ice possible
-    iceLikelyTemp: 1       // °C air temp with moisture -> ice likely
+    iceLikelyTemp: 1,      // °C air temp with moisture -> ice likely
+    visWarn: 4000,         // m visibility -> caution (mist)
+    visBad: 1000           // m visibility -> poor (fog)
   };
 
   const MODELS = [
@@ -39,7 +41,10 @@
     wind_direction_10m: 'dir',
     freezing_level_height: 'frz',
     soil_temperature_0cm: 'soil',
-    weather_code: 'code'
+    weather_code: 'code',
+    cloud_cover: 'cloud',
+    visibility: 'vis',
+    is_day: 'day'
   };
   const AGG = { precip: 'mean', snow: 'mean', depth: 'mean', prob: 'mean', dir: 'circ', code: 'mode' };
 
@@ -50,7 +55,7 @@
     models: MODELS.map(m => m.id),
     ride: { mode: 'next', hours: 2, day: null, from: 7, to: 9 },
     view: 48,
-    charts: { rain: true, temp: true, wind: true, ice: true },
+    charts: { rain: true, temp: true, wind: true, sky: true, ice: true },
     modelLines: true,
     theme: 'auto',
     autoLocate: false,
@@ -78,6 +83,7 @@
     a.forEach(d => { x += Math.cos(d * Math.PI / 180); y += Math.sin(d * Math.PI / 180); });
     return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
+  const visText = m => (!nn(m) ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km');
   const round = (v, d = 1) => (nn(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 
   function parseLocal(s) {
@@ -193,7 +199,7 @@
     const single = modelIds.length === 1;
     const rows = [];
     for (let i = 0; i < n; i++) {
-      const r = { i, t: parseLocal(h.time[i]), frzRain: false };
+      const r = { i, t: parseLocal(h.time[i]), frzRain: false, fog: false };
       for (const [apiVar, key] of Object.entries(VARS)) {
         const by = {}, vals = [];
         for (const m of modelIds) {
@@ -207,6 +213,7 @@
         const c = aggregate(AGG[key] || 'median', vals);
         r[key] = { c, min: vals.length ? Math.min(...vals) : null, max: vals.length ? Math.max(...vals) : null, by, n: vals.length };
         if (key === 'code' && vals.some(v => FREEZING_CODES.includes(v))) r.frzRain = true;
+        if (key === 'code' && vals.some(v => v === 45 || v === 48)) r.fog = true;
       }
       r.ice = iceLevel(r, rows[i - 1]);
       for (const m of modelIds) { // per-model ice level (for the detailed table)
@@ -260,6 +267,11 @@
     const iceMax = Math.max(0, ...rows.map(r => r.ice));
     const iceHours = rows.filter(r => r.ice >= 2).length;
     const dirs = vals('dir');
+    const cv = vals('cloud'), vv = vals('vis');
+    const visMin = vv.length ? Math.min(...vv) : null;
+    const fogHours = rows.filter(r => r.fog || (nn(r.vis.c) && r.vis.c < T.visBad)).length;
+    const codes = rows.map(r => r.code.c).filter(nn);
+    const skyCode = codes.length ? mode(codes) : null;
     const byModel = {};
     for (const m of data.modelIds) {
       const p = precipRows.map(r => r.precip.by[m]).filter(nn);
@@ -278,7 +290,8 @@
       temp: fv.length && Math.min(...fv) <= T.feelsBad ? 2 : fv.length && Math.min(...fv) <= T.feelsWarn ? 1 : 0,
       wind: gv.length && Math.max(...gv) >= T.gustBad ? 2 : gv.length && Math.max(...gv) >= T.gustWarn ? 1 : 0,
       snow: snowTotal > 0.05 ? 2 : depthMax > 0 ? 1 : 0,
-      ice: iceMax >= 2 ? 2 : iceMax === 1 ? 1 : 0
+      ice: iceMax >= 2 ? 2 : iceMax === 1 ? 1 : 0,
+      vis: (fogHours > 0 || (visMin !== null && visMin < T.visBad)) ? 2 : (visMin !== null && visMin < T.visWarn) ? 1 : 0
     };
     const level = Math.max(...Object.values(st));
     const reasons = [];
@@ -286,6 +299,7 @@
     if (st.ice) reasons.push(LEVEL_TEXT[iceMax]);
     if (st.snow) reasons.push(snowTotal > 0.05 ? 'Snow ' + snowTotal.toFixed(1) + ' cm' : 'Snow on the ground');
     if (st.wind) reasons.push('Gusts to ' + Math.round(Math.max(...gv)) + ' km/h');
+    if (st.vis) reasons.push(st.vis === 2 ? 'Fog / visibility ' + visText(visMin) : 'Reduced visibility ' + visText(visMin));
     if (st.temp) reasons.push('Feels like ' + Math.round(Math.min(...fv)) + '°C');
     return {
       a, b, rows, precipRows, rainTotal, rainPeak, rainPeakMax, probMax,
@@ -293,6 +307,7 @@
       feelsMin: fv.length ? Math.min(...fv) : null, feelsMax: fv.length ? Math.max(...fv) : null,
       windAvg: mean(wv), windMax: wv.length ? Math.max(...wv) : null,
       gustMax: gv.length ? Math.max(...gv) : null, dir: circMean(dirs),
+      cloudAvg: mean(cv), visMin, fogHours, skyCode,
       snowTotal, depthMax, iceMax, iceHours, byModel, st, level, reasons,
       verdict: ['Good to ride', 'Ride with care', 'Poor conditions'][level]
     };
@@ -301,7 +316,7 @@
   const WR = {
     THRESHOLDS, MODELS, DEFAULTS, LEVEL_TEXT, FREEZING_CODES,
     fetchForecast, geocode, reverseName, build, analyze, windowIndices, forecastUrl,
-    fmt: { hh, hour, dayKey, dayLabel, dayShort, compass, wmo, round, nn, HOUR }
+    fmt: { vis: visText, hh, hour, dayKey, dayLabel, dayShort, compass, wmo, round, nn, HOUR }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = WR; else root.WR = WR;
 

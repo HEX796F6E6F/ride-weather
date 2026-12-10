@@ -23,6 +23,7 @@
     chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
     table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    cloud: '<path class="body" d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9Z"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     bike: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M5.5 17.5 9 9h5l3 4.5M14 9l1-3h3M9 9l-1.5-3H5"/>'
   };
@@ -57,6 +58,13 @@
     { max: 62, lvl: 2, range: '50 – 62', name: 'Near gale', look: 'Whole trees sway; walking is hard.', ride: 'A gust can move you a metre sideways and fairings act as sails. Slow down, avoid exposed bridges.' },
     { max: 75, lvl: 2, range: '62 – 75', name: 'Gale', look: 'Twigs break off, debris on the road.', ride: 'Avoid riding: debris and falling branches as well as the wind itself.' },
     { max: INF, lvl: 3, range: '75 +', name: 'Storm', look: 'Structural damage.', ride: 'Do not ride.' }
+  ];
+  const VIS_SCALE = [
+    { max: 200, lvl: 3, range: '< 200 m', name: 'Dense fog', look: 'You can barely see the vehicle in front of you.', ride: 'Avoid riding. Almost no depth perception, the visor beads up and other drivers will not see you until the last moment.' },
+    { max: 1000, lvl: 2, range: '200 m – 1 km', name: 'Fog', look: 'Traffic lights and cars appear late; everything is damp.', ride: 'Slow right down, dipped lights on, large gaps. Wet and slick, and below about 2 °C the fog can leave frost on the road.' },
+    { max: 4000, lvl: 1, range: '1 – 4 km', name: 'Mist', look: 'Grey, soft horizon; distant things fade out.', ride: 'Dipped headlight, a bit more gap. Roads are often damp and the visor fogs.' },
+    { max: 10000, lvl: 0, range: '4 – 10 km', name: 'Haze', look: 'Slightly milky air, far hills a bit washed out.', ride: 'No real effect.' },
+    { max: INF, lvl: 0, range: '10 km +', name: 'Clear', look: 'Crisp, long view.', ride: 'Nothing to note.' }
   ];
   const pick = (scale, v) => (fmt.nn(v) ? scale.find(e => v < e.max) : null);
   const feelTag = f => (!fmt.nn(f) ? null : f <= -3 ? { name: 'Freezing', lvl: 2 } : f <= 4 ? { name: 'Cold', lvl: 1 } : f <= 10 ? { name: 'Cool', lvl: 0 } : f <= 18 ? { name: 'Mild', lvl: 0 } : { name: 'Warm', lvl: 0 });
@@ -100,6 +108,7 @@
     const windDur = Math.max(0.5, 3 - (an.windAvg || 0) / 12).toFixed(2) + 's';
     const rainOn = an.rainTotal > 0.05 ? 'on' : '';
     const iceTxt = an.iceMax === 0 ? 'None' : ['', 'Watch', 'Possible', 'Likely'][an.iceMax];
+    const skyW = fmt.wmo(an.skyCode), visE = pick(VIS_SCALE, an.visMin);
     return [
       T({ st: an.st.rain, k: 'Rain', icon: icon('rain', rainOn, '--d:' + (an.rainPeak > 2.5 ? '.5s' : '1s')), wm: icon('rain', rainOn),
         v: num(an.rainTotal, 1) + ' <small>mm</small>', d: 'peak ' + n1(an.rainPeak) + ' mm/h · chance ≤ ' + n0(an.probMax) + '%', tag: tag(rainE) }),
@@ -112,6 +121,8 @@
         v: num(an.snowTotal, 1) + ' <small>cm</small>', d: an.depthMax > 0 ? 'ground cover ' + n1(an.depthMax) + ' cm' : 'no snow cover', tag: '' }),
       T({ st: an.st.ice, k: 'Ice risk', icon: icon('shield', an.iceMax >= 2 ? 'pulse' : ''), wm: icon('shield'),
         v: iceTxt, d: an.iceMax ? esc(LEVEL_TEXT[an.iceMax]) + (an.iceHours ? ' · ' + an.iceHours + ' h' : '') : 'air temp stays above ' + THRESHOLDS.iceWatchTemp + ' °C', tag: '' })
+      ,T({ st: an.st.vis, k: 'Sky & visibility', icon: icon('cloud', 'drift'), wm: icon('cloud', 'drift'),
+        v: num(an.cloudAvg, 0) + ' <small>% cloud</small>', d: skyW.e + ' ' + skyW.t + ' · visibility ' + (an.fogHours ? 'fog ' + an.fogHours + ' h, ' : 'min ') + fmt.vis(an.visMin), tag: tag(visE) })
     ].join('');
   }
 
@@ -142,7 +153,10 @@
     const wind = item(icon('wind', 'sm'), 'Wind: ' + windE.name.toLowerCase() + (gustE.name !== windE.name ? ', gusts ' + gustE.name.toLowerCase() : ''), Math.max(windE.lvl, gustE.lvl),
       'Steady ' + n0(an.windAvg) + ' km/h ' + fmt.compass(an.dir) + ', gusts to ' + n0(an.gustMax) + ' km/h. ' + (gustE.lvl >= windE.lvl ? gustE.ride : windE.ride) +
       ' Crosswind is the one that matters: compare the direction to your route.');
-    return rain + wind;
+    const visE = pick(VIS_SCALE, an.visMin), skyW = fmt.wmo(an.skyCode);
+    const sky = item(icon('cloud', 'sm'), 'Sky: ' + skyW.t.toLowerCase() + (visE && visE.lvl ? ', ' + visE.name.toLowerCase() : ''), visE ? visE.lvl : 0,
+      'Cloud cover ' + n0(an.cloudAvg) + '%, visibility down to ' + fmt.vis(an.visMin) + '. ' + (visE ? visE.ride : '') + (an.fogHours ? ' Fog is forecast for ' + an.fogHours + ' h of this window.' : ''));
+    return rain + wind + sky;
   }
 
   /* Reference tables with "you are here" markers. */
@@ -150,7 +164,8 @@
     const marks = {
       rain: [[an.rainPeak, 'peak']],
       acc: [[an.rainTotal, 'total']],
-      wind: [[an.windAvg, 'steady'], [an.gustMax, 'gusts']]
+      wind: [[an.windAvg, 'steady'], [an.gustMax, 'gusts']],
+      vis: [[an.visMin, 'lowest']]
     };
     const table = (title, ic, unit, scale, mk, note) => {
       const hits = (mk || []).map(([v, label]) => ({ e: pick(scale, v), label })).filter(h => h.e);
@@ -166,8 +181,10 @@
         'A normal rainy day in the Paris region is roughly 3–10 mm. Roads typically take 30–120 min to dry once rain stops, longer in shade or when cold.') +
       table('Wind', icon('wind', 'sm'), 'km/h, steady speed (Beaufort scale)', WIND_SCALE, marks.wind,
         'Gusts decide the ride: they are often 1.5–2× the steady wind. Headwind costs fuel and adds cold, tailwind helps, crosswind is the dangerous one. This app flags gusts from ' +
-        THRESHOLDS.gustWarn + ' km/h (caution) and ' + THRESHOLDS.gustBad + ' km/h (poor).');
+        THRESHOLDS.gustWarn + ' km/h (caution) and ' + THRESHOLDS.gustBad + ' km/h (poor).') +
+      table('Visibility', icon('cloud', 'sm'), 'horizontal distance you can see', VIS_SCALE, marks.vis,
+        'Models forecast fog on a coarse grid, so thin local fog (river valleys such as the Oise, fields at dawn) is often missed. Treat a calm, clear, cold night followed by a damp morning as a fog risk even when the forecast says clear.');
   }
 
-  root.UI = { n0, n1, esc, icon, num, animateNums, windowLabel, verdictHTML, tilesHTML, modelsHTML, meaningHTML, guideHTML, RAIN_SCALE, ACC_SCALE, WIND_SCALE };
+  root.UI = { n0, n1, esc, icon, num, animateNums, windowLabel, verdictHTML, tilesHTML, modelsHTML, meaningHTML, guideHTML, RAIN_SCALE, ACC_SCALE, WIND_SCALE, VIS_SCALE };
 })(self);

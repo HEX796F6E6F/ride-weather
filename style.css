@@ -228,3 +228,8 @@ body.popup .badge { font-size: 13px; }
   .models .mchip { min-width: calc(50% - 4px); flex: 1; }
   .tile:last-child { grid-column: 1 / -1; }
 }
+
+/* sky icon: slow drift */
+.ico.drift .body { animation: drift 5s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translateX(-1.2px); } to { transform: translateX(1.2px); } }
+@media (prefers-reduced-motion: reduce) { .ico.drift .body { animation: none; } }
