@@ -462,7 +462,7 @@
     S.settings = await WR.loadSettings();
     S.view = S.settings.view || 48;
     const slots = { 'ic-search': 'search', 'ic-locate': 'locate', 'ic-refresh': 'refresh', 'ic-theme': 'theme', 'ic-clock': 'clock', 'ic-book': 'book', 'ic-chart': 'chart', 'ic-table': 'table', 'ic-dl': 'download' };
-    Object.entries(slots).forEach(([id, name]) => { $(id).outerHTML = ic(name, id === 'ic-search' ? 'sm' : id === 'ic-clock' || id === 'ic-book' || id === 'ic-chart' || id === 'ic-table' ? '' : 'sm'); });
+    Object.entries(slots).forEach(([id, name]) => { if (!$(id)) return; $(id).outerHTML = ic(name, id === 'ic-search' ? 'sm' : id === 'ic-clock' || id === 'ic-book' || id === 'ic-chart' || id === 'ic-table' ? '' : 'sm'); });
     applyTheme();
     $('theme').onclick = () => { const o = ['auto', 'dark', 'light']; S.settings.theme = o[(o.indexOf(S.settings.theme || 'auto') + 1) % 3]; save(); applyTheme(); };
     $('locate').onclick = () => locate(false);
