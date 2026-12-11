@@ -248,10 +248,13 @@
   /* Sun lane: the sun's path, bright above the horizon, dim below, with the sun at the current hour. */
   function drawSun(host, data, i0, i1, an, spec) {
     const W = widthFor(host), rows = data.rows, ml = 44, mr = 10, mt = 8, ph = 80, mb = 36, H = mt + ph + mb;
-    const pw = W - ml - mr, n = i1 - i0 + 1, slot = pw / n, hz = mt + ph * 0.58;
+    const pw = W - ml - mr, n = i1 - i0 + 1, slot = pw / n;
     const t0 = rows[i0].t, HR = 36e5;
+    const ref = WR.sunCurve(data, data.nowLocal) || WR.sunCurve(data, rows[i0].t + 12 * 36e5);
+    // one linear scale above and below the horizon: a smooth cosine with no kink at 0°
+    const kk = (ph - 6) / (ref.vmax - ref.vmin), hz = mt + 3 + ref.vmax * kk;
     const X = t => ml + ((t - t0) / HR + 0.5) * slot;
-    const Yv = c => (c.v >= 0 ? hz - c.v / c.vmax * (hz - mt - 2) : hz + (-c.v) / (-c.vmin) * (mt + ph - 2 - hz));
+    const Yv = c => hz - c.v * kk;
     let svg = '<svg class="c" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs>' +
       '<clipPath id="sunU"><rect x="0" y="0" width="' + W + '" height="' + hz + '"/></clipPath>' +
       '<clipPath id="sunD"><rect x="0" y="' + hz + '" width="' + W + '" height="' + (H - hz) + '"/></clipPath>' +

@@ -173,11 +173,13 @@
       else tag = 'In daylight';
     }
     // path across the 24 h of today: x in 0..300, horizon at 58 % of the height
-    const VW = 300, VH = 80, hz = VH * 0.58, pts = [];
-    const yOf = c => (c.v >= 0 ? hz - c.v / c.vmax * (hz - 4) : hz + (-c.v) / (-c.vmin) * (VH - 4 - hz));
+    // One linear scale above and below the horizon keeps the curve a smooth cosine (no kink at the horizon).
+    const VW = 300, VH = 80, pts = [], ref = WR.sunCurve(data, now) || WR.sunCurve(data, dayStart + DAY / 2);
+    const sc = (VH - 8) / (ref.vmax - ref.vmin), hz = 4 + ref.vmax * sc, hzp = hz / VH * 100;
+    const yOf = c => hz - c.v * sc;
     for (let m = 0; m <= 288; m++) { const c = WR.sunCurve(data, dayStart + m * 5 * 6e4); pts.push([m / 288 * VW, c ? yOf(c) : hz]); }
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-    const nc = WR.sunCurve(data, now), px = (now - dayStart) / DAY * 100, py = nc ? yOf(nc) / VH * 100 : 58;
+    const nc = WR.sunCurve(data, now), px = (now - dayStart) / DAY * 100, py = nc ? yOf(nc) / VH * 100 : hzp;
     const xr = (today.sr - dayStart) / DAY * 100, xs = (today.ss - dayStart) / DAY * 100;
     return '<div class="tile sunt s' + st + '"><div class="sunl"><div class="tk">' + k + '</div><div class="v mono">' + hm(t1) + '</div>' +
       '<div class="d">' + k2 + ' ' + hm(t2) + '</div><div class="tg">' + (tag ? '<span class="tag s' + st + '">' + tag + '</span>' : '') + '</div></div>' +
@@ -186,7 +188,7 @@
       '<path class="sfill" d="' + d + 'L' + VW + ' ' + hz + 'L0 ' + hz + 'Z" clip-path="url(#stU)"/>' +
       '<path class="sdim" d="' + d + '" clip-path="url(#stD)"/><path class="sbright" d="' + d + '" clip-path="url(#stU)"/>' +
       '<line class="shz" x1="0" x2="' + VW + '" y1="' + hz + '" y2="' + hz + '"/></svg>' +
-      '<i class="sdot sr" style="left:' + xr.toFixed(1) + '%;top:58%"></i><i class="sdot ss" style="left:' + xs.toFixed(1) + '%;top:58%"></i>' +
+      '<i class="sdot sr" style="left:' + xr.toFixed(1) + '%;top:' + hzp.toFixed(1) + '%"></i><i class="sdot ss" style="left:' + xs.toFixed(1) + '%;top:' + hzp.toFixed(1) + '%"></i>' +
       '<i class="sun ' + (up ? 'up' : 'dn') + '" style="left:' + px.toFixed(2) + '%;top:' + py.toFixed(1) + '%"></i></div>' +
       '<div class="tico">' + IC.sky(up ? 'sunny' : 'night') + '</div></div>';
   }
