@@ -244,12 +244,15 @@
   }
   /* Sun times for the day containing local-ms t (or null). */
   function sunDay(data, t) { return (data.sun || {})[Math.floor(t / DAY_MS) * DAY_MS] || null; }
-  /* Smooth sun curve: v > 0 above the horizon, 0 at sunrise and sunset, vmax/vmin = peak / trough of the curve. */
+  /* Smooth sun curve, same envelope above and below: v = sin(theta), +1 at solar noon, -1 at solar midnight,
+     0 exactly at sunrise and sunset. theta is a smooth, monotone warp of the clock phase, so there are no kinks. */
   function sunCurve(data, t) {
     const d = sunDay(data, t);
     if (!d) return null;
-    const noon = (d.sr + d.ss) / 2, c0 = Math.cos((d.ss - d.sr) / 2 / DAY_MS * 2 * Math.PI);
-    return { v: Math.cos((t - noon) / DAY_MS * 2 * Math.PI) - c0, vmax: 1 - c0, vmin: -1 - c0, d };
+    const w = 2 * Math.PI / DAY_MS, noon = (d.sr + d.ss) / 2, half = (d.ss - d.sr) / 2;
+    const eps = Math.max(-0.95, Math.min(0.95, (Math.PI / 2 - w * half) / Math.sin(w * half)));
+    const tau = w * (t - noon);
+    return { v: Math.sin(Math.PI / 2 + tau + eps * Math.sin(tau)), vmax: 1, vmin: -1, d };
   }
   const isNight = (data, t) => { const d = sunDay(data, t); return d ? (t < d.sr || t >= d.ss) : null; };
 
