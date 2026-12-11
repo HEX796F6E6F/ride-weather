@@ -228,17 +228,22 @@
     const nowLocal = Date.now() + (json.utc_offset_seconds || 0) * 1000;
     let iNow = 0;
     rows.forEach((r, i) => { if (r.t <= nowLocal) iNow = i; });
-    return { rows, iNow, nowLocal, modelIds, json, sun: buildSun(json) };
+    return { rows, iNow, nowLocal, modelIds, json, sun: buildSun(json, modelIds) };
   }
 
   /* ---- Sun (sunrise / sunset are astronomical, identical for every model) --- */
   const DAY_MS = 864e5;
-  function buildSun(json) {
+  function buildSun(json, modelIds) {
     const d = json.daily, sun = {};
-    if (!d || !d.time || !d.sunrise || !d.sunset) return sun;
+    if (!d || !d.time) return sun;
+    // With several models the API suffixes daily keys (sunrise_<model>); with one it does not. Same value either way.
+    const sfx = [''].concat((modelIds || []).map(m => '_' + m));
+    const key = base => sfx.map(x => base + x).find(k => Array.isArray(d[k]));
+    const kr = key('sunrise'), ks = key('sunset');
+    if (!kr || !ks) return sun;
     d.time.forEach((day, i) => {
-      if (!d.sunrise[i] || !d.sunset[i]) return;
-      sun[Math.floor(parseLocal(day + 'T00:00') / DAY_MS) * DAY_MS] = { sr: parseLocal(d.sunrise[i]), ss: parseLocal(d.sunset[i]) };
+      if (!d[kr][i] || !d[ks][i]) return;
+      sun[Math.floor(parseLocal(day + 'T00:00') / DAY_MS) * DAY_MS] = { sr: parseLocal(d[kr][i]), ss: parseLocal(d[ks][i]) };
     });
     return sun;
   }
