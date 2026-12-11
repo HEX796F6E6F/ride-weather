@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const S = { settings: null, data: null, view: 48, perModel: false, winOnly: false };
   const ic = UI.icon;
-  const CHARTS = [['sky', 'Sky & visibility', 'cloud'], ['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['ice', 'Snow & ice', 'snow']];
+  const CHARTS = [['sky', 'Sky & visibility', 'cloud'], ['rain', 'Rain', 'rain'], ['temp', 'Temperature', 'thermo'], ['wind', 'Wind', 'wind'], ['ice', 'Snow & ice', 'snow'], ['sun', 'Sun', 'theme']];
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -130,7 +130,7 @@
     document.querySelectorAll('[data-next]').forEach(btn => btn.classList.toggle('on', r.mode === 'next' && r.hours === +btn.dataset.next));
     $('windowLabel').textContent = UI.windowLabel(data, an);
     $('verdict').innerHTML = UI.verdictHTML(an);
-    $('tiles').innerHTML = UI.tilesHTML(an);
+    $('tiles').innerHTML = UI.tilesHTML(an, data);
     UI.animateNums($('tiles'));
     $('means').innerHTML = UI.meaningHTML(an);
     $('models').innerHTML = UI.modelsHTML(data, an);
@@ -180,6 +180,7 @@
         svg += '<text x="' + (ax === 'l' ? ml - 6 : W - mr + 6) + '" y="' + (y + 4) + '" text-anchor="' + (ax === 'l' ? 'end' : 'start') + '">' + (spec[ax + 'Fmt'] ? spec[ax + 'Fmt'](t) : t) + '</text>';
       }
     }
+    svg += nightBands(data, i0, i1, ml, slot, mt, ph);
     // ride window band
     const wa = Math.max(an.a, i0), wb = Math.min(an.b, i1);
     if (wb >= wa) svg += '<rect x="' + (ml + (wa - i0) * slot) + '" y="' + mt + '" width="' + ((wb - wa + 1) * slot) + '" height="' + ph + '" fill="var(--accent)" opacity=".13"/>';
@@ -232,6 +233,79 @@
     el._m = { ml, pw, slot, i0, i1, spec, W };
   }
 
+  /* Shaded night hours (sunset to sunrise), shared by every chart. */
+  function nightBands(data, i0, i1, ml, slot, y, h) {
+    let out = '', start = null;
+    for (let i = i0; i <= i1 + 1; i++) {
+      const night = i <= i1 && WR.isNight(data, data.rows[i].t + 18e5) === true;
+      if (night && start === null) start = i;
+      if (!night && start !== null) { out += '<rect class="night" x="' + (ml + (start - i0) * slot) + '" y="' + y + '" width="' + ((i - start) * slot) + '" height="' + h + '"/>'; start = null; }
+    }
+    return out;
+  }
+  const hhmm = t => fmt.hh(t) + ':' + String(new Date(t).getUTCMinutes()).padStart(2, '0');
+
+  /* Sun lane: the sun's path, bright above the horizon, dim below, with the sun at the current hour. */
+  function drawSun(host, data, i0, i1, an, spec) {
+    const W = widthFor(host), rows = data.rows, ml = 44, mr = 10, mt = 8, ph = 80, mb = 36, H = mt + ph + mb;
+    const pw = W - ml - mr, n = i1 - i0 + 1, slot = pw / n, hz = mt + ph * 0.58;
+    const t0 = rows[i0].t, HR = 36e5;
+    const X = t => ml + ((t - t0) / HR + 0.5) * slot;
+    const Yv = c => (c.v >= 0 ? hz - c.v / c.vmax * (hz - mt - 2) : hz + (-c.v) / (-c.vmin) * (mt + ph - 2 - hz));
+    let svg = '<svg class="c" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs>' +
+      '<clipPath id="sunU"><rect x="0" y="0" width="' + W + '" height="' + hz + '"/></clipPath>' +
+      '<clipPath id="sunD"><rect x="0" y="' + hz + '" width="' + W + '" height="' + (H - hz) + '"/></clipPath>' +
+      '<radialGradient id="sunG"><stop offset="0" stop-color="#facc15" stop-opacity=".6"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient></defs>';
+    svg += nightBands(data, i0, i1, ml, slot, mt, ph);
+    const wa = Math.max(an.a, i0), wb = Math.min(an.b, i1);
+    if (wb >= wa) svg += '<rect x="' + (ml + (wa - i0) * slot) + '" y="' + mt + '" width="' + ((wb - wa + 1) * slot) + '" height="' + ph + '" fill="var(--accent)" opacity=".13"/>';
+    for (let i = i0; i <= i1; i++) {
+      const hr = fmt.hour(rows[i].t), x = ml + (i - i0) * slot;
+      if (hr === 0) { svg += '<line class="daysep" x1="' + x + '" x2="' + x + '" y1="' + mt + '" y2="' + (mt + ph) + '"/><text x="' + (x + 4) + '" y="' + (H - 6) + '">' + fmt.dayShort(rows[i].t) + '</text>'; }
+      else if (slot * 6 >= 46 ? hr % 6 === 0 : slot * 12 >= 64 && hr % 12 === 0) svg += '<text x="' + (x + slot / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + String(hr).padStart(2, '0') + 'h</text>';
+    }
+    let d = '', pen = false;
+    for (let t = t0; t <= rows[i1].t + HR; t += 15 * 6e4) {
+      const c = WR.sunCurve(data, t);
+      if (!c) { pen = false; continue; }
+      d += (pen ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Yv(c).toFixed(1); pen = true;
+    }
+    if (d) {
+      svg += '<text x="' + (ml - 6) + '" y="' + (hz + 4) + '" text-anchor="end">0°</text>';
+      svg += '<path d="' + d + 'L' + X(rows[i1].t + HR) + ' ' + hz + 'L' + X(t0) + ' ' + hz + 'Z" fill="#facc15" opacity=".14" clip-path="url(#sunU)"/>';
+      svg += '<path d="' + d + '" fill="none" stroke="#7d8da3" stroke-width="2" stroke-linecap="round" clip-path="url(#sunD)"/>';
+      svg += '<path d="' + d + '" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#sunU)"/>';
+    }
+    svg += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + hz + '" y2="' + hz + '" stroke="var(--muted)" opacity=".55"/>';
+    // sunrise / sunset markers
+    const seen = new Set();
+    for (let i = i0; i <= i1; i++) {
+      const dd = WR.sunDay(data, rows[i].t);
+      if (!dd || seen.has(dd.sr)) continue;
+      seen.add(dd.sr);
+      [[dd.sr, 'start', '↑'], [dd.ss, 'end', '↓']].forEach(([t, anchor, ar]) => {
+        if (t < t0 || t > rows[i1].t + HR) return;
+        const x = X(t);
+        svg += '<line x1="' + x + '" x2="' + x + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="#f47230" stroke-width="1.1" stroke-dasharray="5 4" opacity=".8"/><circle cx="' + x + '" cy="' + hz + '" r="3.2" fill="#f47230"/>';
+        if (slot >= 6) svg += '<text x="' + (x + (anchor === 'start' ? 4 : -4)) + '" y="' + (mt + ph + 12) + '" text-anchor="' + anchor + '" fill="#f47230">' + ar + hhmm(t) + '</text>';
+      });
+    }
+    // the sun now
+    const nc = WR.sunCurve(data, data.nowLocal);
+    if (nc && data.iNow >= i0 && data.iNow <= i1) {
+      const nx = X(data.nowLocal), ny = Yv(nc), up = nc.v >= 0;
+      svg += '<line class="now" x1="' + nx + '" x2="' + nx + '" y1="' + mt + '" y2="' + (mt + ph) + '"/>';
+      if (up) {
+        svg += '<circle cx="' + nx + '" cy="' + ny + '" r="17" fill="url(#sunG)"/><g transform="translate(' + nx + ' ' + ny + ')"><circle r="10" fill="var(--card-solid)"/><circle r="4.6" fill="#facc15"/>';
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; svg += '<line x1="' + (Math.cos(a) * 6.8).toFixed(1) + '" y1="' + (Math.sin(a) * 6.8).toFixed(1) + '" x2="' + (Math.cos(a) * 9.4).toFixed(1) + '" y2="' + (Math.sin(a) * 9.4).toFixed(1) + '" stroke="#facc15" stroke-width="1.7" stroke-linecap="round"/>'; }
+        svg += '</g>';
+      } else svg += '<circle cx="' + nx + '" cy="' + ny + '" r="5" fill="#9fb2c7" stroke="var(--card-solid)" stroke-width="1.5"/>';
+    }
+    svg += '<line class="cursor" y1="' + mt + '" y2="' + (mt + ph) + '" style="display:none"/></svg>';
+    host.insertAdjacentHTML('beforeend', svg);
+    host.lastElementChild._m = { ml, pw, slot, i0, i1, spec, W };
+  }
+
   function drawStrip(host, data, i0, i1, an, spec) {
     const W = widthFor(host);
     const rows = data.rows, ml = 44, mr = 10, rowH = 22, mt = 4, mb = 24;
@@ -245,6 +319,7 @@
         svg += '<rect x="' + (ml + (i - i0) * slot + 0.5) + '" y="' + (y + 1) + '" width="' + Math.max(1, slot - 1) + '" height="' + (rowH - 3) + '" fill="' + fill + '" rx="2"/>';
       }
     });
+    svg += nightBands(data, i0, i1, ml, slot, mt, spec.rows.length * rowH);
     const wa = Math.max(an.a, i0), wb = Math.min(an.b, i1);
     if (wb >= wa) svg += '<rect x="' + (ml + (wa - i0) * slot) + '" y="' + mt + '" width="' + ((wb - wa + 1) * slot) + '" height="' + (spec.rows.length * rowH) + '" fill="none" stroke="var(--accent)" stroke-width="1.5"/>';
     for (let i = i0; i <= i1; i++) {
@@ -389,6 +464,13 @@
         ['Freezing level', fmt.nn(r.frz.c) ? Math.round(r.frz.c) + ' m' : 'n/a'], ['Ground temp', n1(r.soil.c) + ' °C'], ['Freezing rain', r.frzRain ? 'yes' : 'no']]
     }, drawStrip, 'snow');
 
+    if (on.sun && Object.keys(data.sun || {}).length) {
+      const today = WR.sunDay(data, data.nowLocal);
+      const times = today ? '<span class="legend"><span><i style="background:#f47230"></i>↑ sunrise ' + hhmm(today.sr) + '</span><span><i style="background:#f47230"></i>↓ sunset ' + hhmm(today.ss) + '</span></span>' : '';
+      mkChart('Sun', legend([['Above horizon', '#facc15'], ['Below horizon', '#7d8da3'], ['Night', '#6c7fa8']]) + times, {
+        tip: r => { const c = WR.sunCurve(data, r.t + 18e5); return c ? [['Sun', c.v >= 0 ? 'above horizon' : 'below horizon'], ['Sunrise', hhmm(c.d.sr)], ['Sunset', hhmm(c.d.ss)]] : [['Sun', '–']]; }
+      }, drawSun, 'theme');
+    }
     if (!host.children.length) host.innerHTML = '<div class="empty">No graph selected – tick at least one above.</div>';
     S.lastW = host.clientWidth;
     wireTooltips(host);

@@ -55,7 +55,7 @@
     models: MODELS.map(m => m.id),
     ride: { mode: 'next', hours: 2, day: null, from: 7, to: 9 },
     view: 48,
-    charts: { rain: true, temp: true, wind: true, sky: true, ice: true },
+    charts: { rain: true, temp: true, wind: true, sky: true, ice: true, sun: true },
     modelLines: true,
     theme: 'auto',
     autoLocate: false,
@@ -127,11 +127,11 @@
     const hourly = Object.keys(VARS).join(',');
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
       '&hourly=' + hourly + '&models=' + modelIds.join(',') +
-      '&forecast_days=7&past_hours=6&timezone=auto&wind_speed_unit=kmh';
+      '&daily=sunrise,sunset&forecast_days=7&past_hours=6&timezone=auto&wind_speed_unit=kmh';
   }
 
   async function fetchForecast(lat, lon, modelIds, force) {
-    const key = 'fc2:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + modelIds.join('+');
+    const key = 'fc3:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + modelIds.join('+');
     const store = root.chrome && chrome.storage && chrome.storage.local;
     if (!force && store) {
       try {
@@ -228,8 +228,30 @@
     const nowLocal = Date.now() + (json.utc_offset_seconds || 0) * 1000;
     let iNow = 0;
     rows.forEach((r, i) => { if (r.t <= nowLocal) iNow = i; });
-    return { rows, iNow, nowLocal, modelIds, json };
+    return { rows, iNow, nowLocal, modelIds, json, sun: buildSun(json) };
   }
+
+  /* ---- Sun (sunrise / sunset are astronomical, identical for every model) --- */
+  const DAY_MS = 864e5;
+  function buildSun(json) {
+    const d = json.daily, sun = {};
+    if (!d || !d.time || !d.sunrise || !d.sunset) return sun;
+    d.time.forEach((day, i) => {
+      if (!d.sunrise[i] || !d.sunset[i]) return;
+      sun[Math.floor(parseLocal(day + 'T00:00') / DAY_MS) * DAY_MS] = { sr: parseLocal(d.sunrise[i]), ss: parseLocal(d.sunset[i]) };
+    });
+    return sun;
+  }
+  /* Sun times for the day containing local-ms t (or null). */
+  function sunDay(data, t) { return (data.sun || {})[Math.floor(t / DAY_MS) * DAY_MS] || null; }
+  /* Smooth sun curve: v > 0 above the horizon, 0 at sunrise and sunset, vmax/vmin = peak / trough of the curve. */
+  function sunCurve(data, t) {
+    const d = sunDay(data, t);
+    if (!d) return null;
+    const noon = (d.sr + d.ss) / 2, c0 = Math.cos((d.ss - d.sr) / 2 / DAY_MS * 2 * Math.PI);
+    return { v: Math.cos((t - noon) / DAY_MS * 2 * Math.PI) - c0, vmax: 1 - c0, vmin: -1 - c0, d };
+  }
+  const isNight = (data, t) => { const d = sunDay(data, t); return d ? (t < d.sr || t >= d.ss) : null; };
 
   /* ---- Ride window analysis --------------------------------------------- */
   const LEVEL_TEXT = ['No ice concern', 'Cold surfaces – watch bridges / shade', 'Frost / black ice possible', 'Ice likely'];
@@ -317,7 +339,7 @@
 
   const WR = {
     THRESHOLDS, MODELS, DEFAULTS, LEVEL_TEXT, FREEZING_CODES,
-    fetchForecast, geocode, reverseName, build, analyze, windowIndices, forecastUrl,
+    fetchForecast, geocode, reverseName, build, analyze, windowIndices, forecastUrl, sunDay, sunCurve, isNight,
     fmt: { vis: visText, hh, hour, dayKey, dayLabel, dayShort, compass, wmo, round, nn, HOUR }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = WR; else root.WR = WR;

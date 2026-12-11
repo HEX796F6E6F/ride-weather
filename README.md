@@ -86,3 +86,7 @@ This is an informational tool, not a safety system. **Ice risk is an estimate** 
 ## Icons
 
 `icons.js` and `icons.css` hold the animated tile icons (rain, wind, temperature, sky, snow, ice) and their states. The Guide lists every state.
+
+## Sun
+
+Sunrise and sunset come from Open-Meteo's daily data (astronomical, so the same for every model). They drive the Sun tile (next sunrise or sunset, the day's sun path, a note when your ride window runs after dark), the night shading on every chart, and the Sun lane under the charts.

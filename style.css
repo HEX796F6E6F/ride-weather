@@ -232,3 +232,27 @@ body.popup .badge { font-size: 13px; }
 .ico.drift .body { animation: drift 5s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translateX(-1.2px); } to { transform: translateX(1.2px); } }
 @media (prefers-reduced-motion: reduce) { .ico.drift .body { animation: none; } }
+
+/* Sun tile (Apple-weather style curve) */
+.tile.sunt { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(120px, 36%) 1fr; gap: 14px; align-items: stretch; }
+.tile.sunt .sunl { display: flex; flex-direction: column; min-width: 0; }
+.tile.sunt .tg { margin-top: auto; }
+.tile.sunt .tico { right: 12px; top: 8px; z-index: 2; }
+.suncurve { position: relative; min-height: 70px; margin: 4px 36px 0 0; }
+.suncurve svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.suncurve path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.suncurve .sbright { stroke: var(--sun-b, #facc15); stroke-width: 2.6; }
+.suncurve .sdim { stroke: var(--muted); stroke-width: 2.2; opacity: .55; }
+.suncurve .sfill { fill: var(--sun-b, #facc15); opacity: .13; stroke: none; }
+.suncurve .shz { stroke: var(--muted); stroke-width: 1; opacity: .5; vector-effect: non-scaling-stroke; }
+.suncurve .sdot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #f47230; }
+.suncurve .sun { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-solid) 80%, transparent), 0 0 16px 6px rgba(250, 204, 21, .6); }
+.suncurve .sun.up { background: #facc15; }
+.suncurve .sun.dn { background: #9fb2c7; box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-solid) 80%, transparent); }
+[data-theme=light] .suncurve .sbright, :root:not([data-theme=dark]) .suncurve .sbright { --sun-b: #f59e0b; }
+.tile:nth-child(7) { animation-delay: .3s; }
+
+.night { fill: rgba(0, 0, 0, .3); pointer-events: none; }
+[data-theme=light] .night { fill: rgba(30, 41, 59, .09); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .night { fill: rgba(30, 41, 59, .09); } }
+@media (max-width: 600px) { .tile .v { font-size: 22px; } }

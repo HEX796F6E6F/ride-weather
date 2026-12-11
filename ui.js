@@ -1,7 +1,7 @@
 /* Shared UI: icons, impact scales, tiles, verdict, guide. Used by popup + dashboard. */
 (function (root) {
   'use strict';
-  const { fmt, MODELS, LEVEL_TEXT, THRESHOLDS } = root.WR;
+  const { fmt, MODELS, LEVEL_TEXT, THRESHOLDS } = root.WR; const WR = root.WR;
   const n0 = v => (fmt.nn(v) ? Math.round(v) : '–');
   const n1 = v => (fmt.nn(v) ? v.toFixed(1) : '–');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -125,7 +125,7 @@
     };
   }
 
-  function tilesHTML(an) {
+  function tilesHTML(an, data) {
     const T = (o) => '<div class="tile s' + o.st + '"><div class="tk">' + o.k + '</div>' +
       '<div class="tico">' + o.icon + '</div><div class="wm">' + o.wm + '</div>' +
       '<div class="v mono">' + o.v + '</div><div class="d">' + o.d + '</div><div class="tg">' + (o.tag || '') + '</div></div>';
@@ -146,8 +146,49 @@
       T({ st: an.st.snow, k: 'Snow', icon: IC.snow(st.snow), wm: IC.snow(st.snow, still),
         v: num(an.snowTotal, 1) + ' <small>cm</small>', d: an.depthMax > 0 ? 'ground cover ' + n1(an.depthMax) + ' cm' : 'no snow cover', tag: '' }),
       T({ st: an.st.ice, k: 'Ice risk', icon: IC.ice(st.ice), wm: IC.ice(st.ice, still),
-        v: iceTxt, d: an.iceMax ? esc(LEVEL_TEXT[an.iceMax]) + (an.iceHours ? ' · ' + an.iceHours + ' h' : '') : 'air temp stays above ' + THRESHOLDS.iceWatchTemp + ' °C', tag: '' })
+        v: iceTxt, d: an.iceMax ? esc(LEVEL_TEXT[an.iceMax]) + (an.iceHours ? ' · ' + an.iceHours + ' h' : '') : 'air temp stays above ' + THRESHOLDS.iceWatchTemp + ' °C', tag: '' }),
+      sunTile(an, data)
     ].join('');
+  }
+
+  /* Sun tile: next sunrise or sunset, the day's sun path and the sun right now. */
+  function sunTile(an, data) {
+    if (!data || !data.sun) return '';
+    const DAY = 864e5, now = data.nowLocal, today = WR.sunDay(data, now);
+    if (!today) return '';
+    const hm = t => fmt.hh(t) + ':' + String(new Date(t).getUTCMinutes()).padStart(2, '0');
+    const dayStart = Math.floor(now / DAY) * DAY, tomorrow = WR.sunDay(data, dayStart + DAY);
+    let k, t1, k2, t2;
+    if (now < today.sr) { k = 'Sunrise'; t1 = today.sr; k2 = 'Sunset'; t2 = today.ss; }
+    else if (now < today.ss) { k = 'Sunset'; t1 = today.ss; k2 = 'Sunrise'; t2 = today.sr; }
+    else { k = 'Sunrise'; t1 = tomorrow ? tomorrow.sr : today.sr; k2 = 'Sunset'; t2 = today.ss; }
+    const up = now >= today.sr && now < today.ss;
+    // the ride window against daylight
+    const start = data.rows[an.a].t, end = data.rows[an.b].t, ds = WR.sunDay(data, start), de = WR.sunDay(data, end);
+    let tag = '', st = 0;
+    if (ds && de) {
+      if (start >= ds.ss || end <= ds.sr) { tag = 'Night ride'; st = 1; }
+      else if (end > de.ss) { tag = 'Dark from ' + hm(de.ss); st = 1; }
+      else if (start < ds.sr) { tag = 'Dark until ' + hm(ds.sr); st = 1; }
+      else tag = 'In daylight';
+    }
+    // path across the 24 h of today: x in 0..300, horizon at 58 % of the height
+    const VW = 300, VH = 80, hz = VH * 0.58, pts = [];
+    const yOf = c => (c.v >= 0 ? hz - c.v / c.vmax * (hz - 4) : hz + (-c.v) / (-c.vmin) * (VH - 4 - hz));
+    for (let m = 0; m <= 288; m++) { const c = WR.sunCurve(data, dayStart + m * 5 * 6e4); pts.push([m / 288 * VW, c ? yOf(c) : hz]); }
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const nc = WR.sunCurve(data, now), px = (now - dayStart) / DAY * 100, py = nc ? yOf(nc) / VH * 100 : 58;
+    const xr = (today.sr - dayStart) / DAY * 100, xs = (today.ss - dayStart) / DAY * 100;
+    return '<div class="tile sunt s' + st + '"><div class="sunl"><div class="tk">' + k + '</div><div class="v mono">' + hm(t1) + '</div>' +
+      '<div class="d">' + k2 + ' ' + hm(t2) + '</div><div class="tg">' + (tag ? '<span class="tag s' + st + '">' + tag + '</span>' : '') + '</div></div>' +
+      '<div class="suncurve"><svg viewBox="0 0 ' + VW + ' ' + VH + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><clipPath id="stU"><rect width="' + VW + '" height="' + hz + '"/></clipPath><clipPath id="stD"><rect y="' + hz + '" width="' + VW + '" height="' + (VH - hz) + '"/></clipPath></defs>' +
+      '<path class="sfill" d="' + d + 'L' + VW + ' ' + hz + 'L0 ' + hz + 'Z" clip-path="url(#stU)"/>' +
+      '<path class="sdim" d="' + d + '" clip-path="url(#stD)"/><path class="sbright" d="' + d + '" clip-path="url(#stU)"/>' +
+      '<line class="shz" x1="0" x2="' + VW + '" y1="' + hz + '" y2="' + hz + '"/></svg>' +
+      '<i class="sdot sr" style="left:' + xr.toFixed(1) + '%;top:58%"></i><i class="sdot ss" style="left:' + xs.toFixed(1) + '%;top:58%"></i>' +
+      '<i class="sun ' + (up ? 'up' : 'dn') + '" style="left:' + px.toFixed(2) + '%;top:' + py.toFixed(1) + '%"></i></div>' +
+      '<div class="tico">' + IC.sky(up ? 'sunny' : 'night') + '</div></div>';
   }
 
   /* Every icon in every state, for the Guide. */
